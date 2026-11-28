@@ -21,6 +21,7 @@ Because Kiro and AWS were **researched twice**, the overlaps and inconsistencies
 | `06_ラボのALB模擬/` | Mock ALB driven by aws-cli syntax | `README.md` |
 | `07_AWS_WAFとKiro調査/` | WAF design (values unified to 02), Terraform sample (02's layout), and the Kiro screens/pricing research deck (42 slides) | `docs/AWS_WAFとKiro調査.pdf`, `design/` |
 | `08_補助資料/` | Comparison of AI agent sandboxes | `ai-agent-sandboxes.md` |
+| `09_GuardDuty資料/` | GuardDuty summary, architecture design (sample aligned with `02`), Terraform, and AWS reference pages / summit materials | `README.en.md`, `design/` |
 
 Chapters 1–11 below summarize Kiro and building on AWS (mainly from `01`); chapter 12 summarizes `07`.
 

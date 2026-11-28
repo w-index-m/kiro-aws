@@ -20,6 +20,7 @@ Kiro・AWS を **二重に調べていた** ため、重なりと食い違いを
 | `06_ラボのALB模擬/` | aws-cli 構文で動く模擬 ALB | `README.md` |
 | `07_AWS_WAFとKiro調査/` | WAF の方式設計(02 の値に統一)・Terraform サンプル(02 の構成)・Kiro の画面/料金調査スライド(42 枚) | `docs/AWS_WAFとKiro調査.pdf`、`design/` |
 | `08_補助資料/` | AI エージェントのサンドボックス比較 | `ai-agent-sandboxes.md` |
+| `09_GuardDuty資料/` | GuardDuty の要点まとめ、方式設計書(02 の構成に合わせたサンプル)、Terraform、AWS の公式ページ・サミット等の参考資料 | `README.md`、`design/` |
 
 下の「1〜11 章」は Kiro と AWS 構築の要点まとめ(主に `01`)、「12 章」は `07` の要点です。
 

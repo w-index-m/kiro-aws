@@ -1,0 +1,81 @@
+locals {
+  prefix = "${var.system}-${var.env}"
+}
+
+# ---------------------------------------------------------------- Detector
+# 基本の脅威検出(CloudTrail 管理イベント・VPC フローログ・DNS ログ)は detector を作れば有効になる。
+resource "aws_guardduty_detector" "this" {
+  enable                       = true
+  finding_publishing_frequency = var.finding_publishing_frequency
+
+  tags = { Name = "${local.prefix}-guardduty" }
+}
+
+# ---------------------------------------------------------------- 保護プラン
+resource "aws_guardduty_detector_feature" "this" {
+  for_each = var.features
+
+  detector_id = aws_guardduty_detector.this.id
+  name        = each.key
+  status      = each.value
+}
+
+# ---------------------------------------------------------------- 検出結果の S3 エクスポート(KMS で暗号化)
+resource "aws_guardduty_publishing_destination" "s3" {
+  detector_id      = aws_guardduty_detector.this.id
+  destination_arn  = var.findings_bucket_arn
+  kms_key_arn      = var.findings_kms_key_arn
+  destination_type = "S3"
+}
+
+# ---------------------------------------------------------------- 通知: 重大度が高い検出結果 -> EventBridge -> SNS
+resource "aws_sns_topic" "alerts" {
+  name = "${local.prefix}-guardduty-alerts"
+
+  tags = { Name = "${local.prefix}-guardduty-alerts" }
+}
+
+data "aws_iam_policy_document" "alerts" {
+  statement {
+    sid       = "AllowEventBridgePublish"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alerts.arn]
+
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "alerts" {
+  arn    = aws_sns_topic.alerts.arn
+  policy = data.aws_iam_policy_document.alerts.json
+}
+
+resource "aws_sns_topic_subscription" "email" {
+  for_each = toset(var.alert_emails)
+
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = each.value
+}
+
+resource "aws_cloudwatch_event_rule" "findings" {
+  name        = "${local.prefix}-guardduty-findings"
+  description = "GuardDuty の重大度 ${var.alert_min_severity} 以上の検出結果を SNS へ通知する"
+
+  event_pattern = jsonencode({
+    source        = ["aws.guardduty"]
+    "detail-type" = ["GuardDuty Finding"]
+    detail = {
+      severity = [{ numeric = [">=", var.alert_min_severity] }]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "sns" {
+  rule      = aws_cloudwatch_event_rule.findings.name
+  target_id = "sns"
+  arn       = aws_sns_topic.alerts.arn
+}

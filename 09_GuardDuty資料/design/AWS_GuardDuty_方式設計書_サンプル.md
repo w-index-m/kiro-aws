@@ -1,0 +1,132 @@
+# Amazon GuardDuty 方式設計書(サンプル)
+
+> 本書の値はすべてサンプルです。実案件の値に置き換えてください。
+
+## 改版履歴・文書情報
+
+| 項目 | 内容 |
+|---|---|
+| 文書名 | Amazon GuardDuty 方式設計書 |
+| システム名 | サンプル商事 EC サイト 本番環境(02_AWSネットワーク設計書サンプルと同一の構成) |
+| 版数 | 1.0 |
+| 作成日 | 2026-11-28 |
+| 対象範囲 | GuardDuty の有効化範囲(保護プラン)、検出結果の保存・通知、運用、試験項目。02 の VPC・ALB・NAT・Network Firewall・WAF・DX の防御を『検知』の面で補う |
+| 関連文書 | 02_AWSネットワーク設計書サンプル(出力/basic-design.md)、07_AWS_WAFとKiro調査(WAF 設計) |
+| 注記 | 本書の値はすべてサンプルです。料金・保護プラン・検出タイプは変わるため、導入前に公式ドキュメントと料金ページで確認してください。調査は 2026-11 時点の検索結果による(公式ページを直接は開けていない)。 |
+
+## 方式設計
+
+| No. | 区分 | 項目 | 設計方針 | 設計内容 | 根拠・備考 |
+|---|---|---|---|---|---|
+| 1 | 全体 | 目的 | 予防の防御(WAF・Network Firewall・SG)をすり抜けた不審な動きを検知する | GuardDuty は、CloudTrail・VPC フローログ・DNS ログなどを継続的に分析して脅威を検出するマネージドサービス。ブロックはせず、検出結果(Finding)を出す。 | 予防: WAF / NFW / SG、検知: GuardDuty、の役割分担 |
+| 2 | 全体 | 対象 | 本番アカウント・ap-northeast-1 を対象にする | 02 の shop-prd 環境(VPC 10.20.0.0/16)と、同じアカウントの IAM・S3 を対象にする。GuardDuty はリージョンごとの有効化なので、使わないリージョンの不正利用も見たい場合は他リージョンでも有効化を検討する(要決定)。 | リージョン単位のサービス |
+| 3 | 有効化 | 基本の検出 | Detector を作成して有効化する | CloudTrail 管理イベント・VPC フローログ・DNS ログを GuardDuty が独自に取得・分析する(利用者側でフローログや DNS ログを有効にしておく必要はない)。02 のフローログ設定とは独立。 | ログのフィルタ設定は GuardDuty の処理対象・課金に影響しない |
+| 4 | 有効化 | 保護プラン | 使うサービスに合わせて保護プランを選ぶ | S3 Protection: 有効(02 は S3 に ALB・NFW・フローログを保存)。Malware Protection for EC2: 有効(アプリサーバーが EC2)。RDS Protection: 要決定(02 の DB が RDS かで変わる)。EKS / Lambda: 使わないので無効。Runtime Monitoring: 要件次第(エージェントが要り、初期設定では自動で有効にならない)。詳細は『保護プラン』シート。 | 初めて有効化すると、ランタイム監視以外は自動で有効になる |
+| 5 | 保存 | 検出結果の保存 | S3 へエクスポートする(KMS で暗号化) | 検出結果は GuardDuty の中に 90 日間保持される(要確認)。長期保存・監査用に S3 バケット shop-prd-guardduty-findings へエクスポートする。エクスポート先は事前に作成し、GuardDuty が書き込める権限と KMS キーの利用権限を付ける。 | エクスポート先が無いと出力されない |
+| 6 | 通知 | 通知経路 | 重大度の高い検出結果を EventBridge → SNS で通知する | 検出結果は既定で EventBridge に送られる。重大度 7 以上(High)を EventBridge ルールで拾い、SNS トピック shop-prd-guardduty-alerts からメール(またはチャット連携)へ通知する。重大度の目安は Low 1.0〜3.9 / Medium 4.0〜6.9 / High 7.0〜8.9(攻撃の連なりの検出結果は Critical)。 | 重大度の区分は公式で要確認 |
+| 7 | 通知 | 更新間隔 | 更新の通知間隔は 15 分とする | 検出結果が更新されたときの EventBridge・S3 への出力間隔は FIFTEEN_MINUTES / ONE_HOUR / SIX_HOURS から選べる。新規の検出結果はすぐ出る。 | コストは変わらない(要確認) |
+| 8 | 運用 | 対応フロー | 検出 → 内容の確認 → 影響の判断 → 対処 → 記録 | 担当が検出結果を確認し、誤検知か実害かを判断する。実害なら該当リソースを隔離(SG の変更・インスタンスの停止・キーの失効など)する。隔離や変更は IaC の変更として PR → CI → 承認で行うのが基本だが、緊急時は手動対処を許し、後で IaC に反映する。 | 02 の変更フローと同じ考え方 |
+| 9 | 運用 | 抑制ルール | 誤検知は抑制ルールで自動アーカイブする | 既知の運用(例: 運用端末 192.168.100.0/24 からの SSH、社内のスキャナー)は、条件を絞った抑制ルールで自動アーカイブする。抑制ルールは検出結果を見えなくするため、条件を最小限にし、作成者・理由・見直し日を記録する。 | 抑制の入れすぎは検知漏れの元 |
+| 10 | 運用 | 信頼 IP・脅威 IP リスト | 必要に応じて IP リストを使う | 信頼 IP リスト(通信を検出対象から外す)は自社の固定 IP のみ。脅威 IP リストは独自の悪性 IP を追加する。いずれも S3 上のファイルで管理する。 | リストの更新は変更管理の対象 |
+| 11 | 料金 | 料金の考え方 | 分析するログの量で課金される | 基本の検出は、VPC フローログ・DNS ログの分析量(GB 単位の段階料金)と CloudTrail イベント数に応じて課金される。保護プランごとに別料金。初めて有効化するアカウントには 30 日の無料トライアル(基本の検出・S3・EKS 保護が対象。Malware Protection for S3 は対象外)がある。ログの量は NAT・ALB の通信量に比例するため、導入前に Cost Explorer で見積もる。 | 単価は公式の料金ページで確認(2020 年の価格改定の例: 米国東部で最初の 500GB が $1.00/GB) |
+| 12 | 連携 | 他サービスとの関係 | 検知系は役割で分ける | Security Hub: 検出結果の集約。Detective: 検出結果の調査。Inspector: 脆弱性スキャン。Macie: S3 の機密データ検出。Firewall Manager: 複数アカウントの一元管理。いずれも GuardDuty の代替ではない。本書は GuardDuty のみを対象とし、他は別途検討する。 | 07 の『セキュリティサービス一覧』と同じ整理 |
+| 13 | 連携 | Network Firewall・WAF との関係 | 予防のログと検知を突き合わせる | NFW の ALERT・FLOW ログと GuardDuty の検出結果(例: 不審な外部 IP への通信)を、時刻と IP で突き合わせて調べる。GuardDuty はブロックしないので、悪性 IP が確定したら NFW のルール(drop)や WAF の IP ルールとして IaC で追加する。 | 検知 → 予防への反映は人が判断 |
+| 14 | 権限 | 権限の分離 | 有効化・設定変更と、参照を分ける | GuardDuty の設定変更(detector の無効化・抑制ルール・エクスポート先の変更)の権限と、検出結果の参照権限を分ける。Kiro など AI に渡すのは参照系(guardduty:Get* / List*)のみ。検出結果には IP・インスタンス ID などが含まれ、外部の AI に渡す場合は社内ルールで確認する。 | 02 の『Kiro に渡す権限は読み取り用』と同じ |
+| 15 | 構成管理 | Terraform | Terraform で管理する | ../terraform/ に detector・保護プラン・S3 エクスポート・EventBridge ルール・SNS を定義。値は『パラメータシート』と一致させる。 | validate・オフライン plan 確認済み |
+| 16 | 複数アカウント | 将来の拡張 | 複数アカウントになったら委任管理者で集約する | AWS Organizations で委任管理者アカウントを決め、メンバーアカウントの検出結果を集約する。検出結果のエクスポートは委任管理者から、ログ用アカウントの S3 へ集める構成が考えられる。 | 本構成は単一アカウント想定 |
+| 17 | 検知 | Extended Threat Detection | 攻撃の連なり(Attack Sequence)の検出結果を最優先で扱う | 複数のサービス・データソースにまたがる不審な動きを関連づけ、攻撃の連なりとして 1 つの検出結果(重大度 Critical)にまとめる機能。すべての GuardDuty アカウントで有効で、追加料金は無い。検出の網羅性は、有効にした保護プランの範囲による(S3・EC2 マルウェアなどを有効にするほど広がる)。EC2・ECS 向けの検出(AttackSequence:EC2/CompromisedInstanceGroup など)は 2025-12 に追加された。Critical は通知の対象(『通知する重大度 7 以上』に含まれる)とし、受けたら最優先で対応する。 | AWS の発表・ドキュメント(2024-12、2025-12)。対象範囲・検出名は公式で要確認 |
+
+## 保護プランの採否
+
+| 保護プラン | 何を見るか | 02 の構成での採否 | Terraform の feature 名 | 備考 |
+|---|---|---|---|---|
+| 基本の脅威検出 | CloudTrail 管理イベント・VPC フローログ・DNS ログ | 採用(常に有効) | (Detector) | 30 日の無料トライアルあり(初回のみ) |
+| S3 Protection | S3 のデータイベント(CloudTrail)から、データの持ち出し・破壊の試みを検出 | 採用 | S3_DATA_EVENTS | ALB・NFW・フローログの保存先 S3 が対象 |
+| Malware Protection for EC2 | EC2 にアタッチされた EBS ボリュームのマルウェア検査 | 採用 | EBS_MALWARE_PROTECTION | 検出時に検査が走る(スナップショットを作って検査) |
+| Malware Protection for S3 | S3 に新しくアップロードされたオブジェクトの検査 | 要決定 | (別機能) | GuardDuty 本体を有効にしなくても単独で使える。無料トライアル対象外 |
+| RDS Protection | Aurora・RDS のログインの挙動から、不正アクセスを検出 | 要決定 | RDS_LOGIN_EVENTS | 02 の DB が RDS かで変わる |
+| EKS Protection | EKS の Kubernetes 監査ログを分析 | 不採用 | EKS_AUDIT_LOGS | EKS を使わない |
+| Lambda Protection | Lambda 関数のネットワーク活動(マイニング・悪性サーバーへの接続など) | 不採用 | LAMBDA_NETWORK_LOGS | Lambda を使わない |
+| Runtime Monitoring | EKS・EC2・ECS(Fargate 含む)の OS レベルのイベント | 要件次第 | RUNTIME_MONITORING | エージェントが要る。初回の有効化では自動で有効にならない唯一のプラン |
+
+## 検出タイプの例と、02 の構成での見どころ
+
+| 見どころ | 検出タイプの例(要確認) | 02 の構成との関係 | 初動の例 |
+|---|---|---|---|
+| SSH の総当たり | UnauthorizedAccess:EC2/SSHBruteForce | アプリの 22 番は運用端末 192.168.100.0/24 のみ許可。想定外の送信元なら NFW・SG の穴を疑う | NFW の ALERT・FLOW と SG を確認 |
+| マイニング・不審な DNS | CryptoCurrency:EC2/BitcoinTool.B!DNS、Trojan:EC2/DNSDataExfiltration | アプリの外向き通信は NFW のドメイン許可リストで絞る。許可外ドメインの名前解決が出たら許可リストの漏れ・侵害を疑う | 該当インスタンスの隔離、NFW ログの確認 |
+| C&C への通信 | Backdoor:EC2/C&CActivity.B!DNS | NAT の EIP からの通信が出る。許可ドメインの一覧にない宛先は止まるはず | 宛先 IP を NFW の drop ルールに追加(IaC) |
+| ポートスキャン | Recon:EC2/PortProbeUnprotectedPort | アプリ・DB にパブリック IP は付けない設計。出たら設計と実態のずれ | SG・ルートテーブルの確認 |
+| 認証情報の持ち出し | UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS | EC2 のロールの一時認証情報が AWS の外で使われた | ロールのセッション失効、CloudTrail の確認 |
+| S3 の公開・設定変更 | Policy:S3/BucketBlockPublicAccessDisabled など | ログ保存用 S3 が公開されていないか | バケット設定の確認・IaC との差分確認 |
+| オンプレ側の不審な通信 | (VPC フローログに出る範囲で検出) | DX 経由の通信は VGW・NFW を通る。DX 上の通信も VPC のフローログに出る範囲で分析される | NFW の FLOW と突き合わせる |
+
+## パラメータシート:Detector・保護プラン
+
+| No. | 項目 | 設定値 | 備考 |
+|---|---|---|---|
+| 1 | Detector | 有効(ap-northeast-1) | Terraform: aws_guardduty_detector |
+| 2 | finding_publishing_frequency | FIFTEEN_MINUTES | FIFTEEN_MINUTES / ONE_HOUR / SIX_HOURS |
+| 3 | S3_DATA_EVENTS | ENABLED | S3 Protection |
+| 4 | EBS_MALWARE_PROTECTION | ENABLED | EC2 のマルウェア検査 |
+| 5 | RDS_LOGIN_EVENTS | DISABLED(要決定) | 02 の DB が RDS なら ENABLED |
+| 6 | EKS_AUDIT_LOGS | DISABLED |  |
+| 7 | LAMBDA_NETWORK_LOGS | DISABLED |  |
+| 8 | RUNTIME_MONITORING | DISABLED(要件次第) | エージェントの導入が必要 |
+| 9 | Tags | System=shop / Env=prd / Owner=security-team / CostCenter=CC0000 | Owner、CostCenter は要置換 |
+
+## パラメータシート:検出結果の保存・通知
+
+| No. | 項目 | 設定値 | 備考 |
+|---|---|---|---|
+| 1 | エクスポート先(S3) | shop-prd-guardduty-findings | 要置換。既存バケット。GuardDuty の書き込みを許可 |
+| 2 | 暗号化(KMS) | 既存の KMS キー | 要置換。GuardDuty の利用を許可 |
+| 3 | EventBridge ルール | shop-prd-guardduty-findings | source=aws.guardduty / detail-type=GuardDuty Finding / severity >= 7 |
+| 4 | SNS トピック | shop-prd-guardduty-alerts | メール購読(alert_emails)。チャット連携は別途 |
+| 5 | 通知する重大度 | 7 以上(High) | Medium も通知したい場合は 4 |
+
+## 動作確認(試験項目)
+
+| No. | 項目 | 手順 | 期待結果 | 結果 |
+|---|---|---|---|---|
+| 1 | 有効化の確認 | コンソールまたは list-detectors で detector が有効か確認する | detector が 1 つ、有効 |  |
+| 2 | 保護プランの確認 | 各プランの状態を確認する(get-detector) | 『P_Detector』のとおり |  |
+| 3 | サンプル検出結果 | create-sample-findings で、サンプルの検出結果を作る | サンプルが一覧に出る(本物の検出結果とは区別される) |  |
+| 4 | 通知 | 重大度 7 以上のサンプルが出たとき、SNS からメールが届くか確認する | メールが届く |  |
+| 5 | S3 エクスポート | エクスポート先 S3 に検出結果が出力されるか確認する | 暗号化されたオブジェクトが出力される |  |
+| 6 | 抑制ルール | 抑制ルールの条件に合うサンプルが自動アーカイブされるか確認する | アーカイブされ、通知されない |  |
+| 7 | 権限 | 参照専用の役割で、設定変更(detector の無効化など)ができないことを確認する | AccessDenied |  |
+
+## 参考資料(AWS の公式ページ・サミット等。2026-11 の検索結果)
+
+| 区分 | 資料 | URL | メモ |
+|---|---|---|---|
+| 公式ドキュメント | What is Amazon GuardDuty?(ユーザーガイド) | https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html | 日本語: docs.aws.amazon.com/ja_jp/guardduty/latest/ug/what-is-guardduty.html |
+| 公式ドキュメント | Protection plans overview(保護プラン) | https://docs.aws.amazon.com/guardduty/latest/ug/protection-plans-overview.html |  |
+| 公式ドキュメント | Extended Threat Detection | https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-extended-threat-detection.html | 攻撃の連なりの検出。追加料金なし |
+| 公式ドキュメント | Pricing in GuardDuty / Estimating usage cost | https://docs.aws.amazon.com/guardduty/latest/ug/monitoring_costs.html | 料金の見積もり。単価は料金ページで確認 |
+| 公式ドキュメント | Exporting findings to Amazon S3 | https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_exportfindings.html | エクスポート先・KMS の権限 |
+| 公式ページ | Amazon GuardDuty(料金・FAQ・機能) | https://aws.amazon.com/guardduty/ | pricing / faqs / features / resources の各ページがある |
+| AWS ブログ(日本語) | GuardDuty タグの記事一覧 | https://aws.amazon.com/jp/blogs/news/tag/amazon-guardduty | 新機能・事例の最新はここが確実 |
+| AWS Security Blog | Navigating GuardDuty protection plans and extended threat detection | https://aws.amazon.com/blogs/security/navigating-amazon-guardduty-protection-plans-and-extended-threat-detection | ワークロード別の保護プランの組み合わせ |
+| AWS Security Blog | GuardDuty Extended Threat Detection: five new indicators | https://aws.amazon.com/blogs/security/guardduty-extended-threat-detection-has-added-five-new-indicators-to-surface-attack-sequences/ |  |
+| AWS Security Blog | Detecting multi-stage attacks on AWS: cross-service signal correlation | https://aws.amazon.com/blogs/security/detecting-multi-stage-attacks-on-aws-a-guide-to-cross-service-signal-correlation/ |  |
+| AWS News Blog | GuardDuty adds Extended Threat Detection for Amazon EC2 and Amazon ECS | https://aws.amazon.com/blogs/aws/amazon-guardduty-adds-extended-threat-detection-for-amazon-ec2-and-amazon-ecs | 2025-12。EC2 の攻撃の連なり |
+| AWS サミット | AWS Summit Japan 2024「AWS GuardDuty によるサイバーハイジーンの実現」(日立システムズ) | https://dev.classmethod.jp/articles/saichan-awssummit2024-ap06/ | Classmethod によるレポート記事。資料の原本は Summit の資料公開ページで確認 |
+| AWS サミット | AWS 環境における脅威検知と対応(AWS Summit Tokyo 2019) | https://dev.classmethod.jp/articles/aws-summit-tokyo-201906121300-a | レポート記事。古い |
+| AWS サミット | Amazon GuardDuty の概説(AWS Summit Tokyo 2018) | https://dev.classmethod.jp/articles/aws-summit-tokyo-2018-guard-duty/ | レポート記事。古い |
+| Black Belt | AWS Black Belt Online Seminar: Amazon GuardDuty(2018-05-09) | https://pages.awscloud.com/rs/112-TZM-766/images/20180509_AWS-BlackBelt_Amazon-GuardDuty.pdf | 最新版は検索では見つからなかった。2018 年時点の内容で、機能・料金は古い |
+| 注記 | 2025・2026 年の AWS Summit Japan の GuardDuty セッション資料 | (検索では見つからなかった) | Summit 公式サイトのセッション一覧・資料公開ページと、AWS Japan ブログで確認する |
+
+## 未決事項・要確認
+
+| No. | 項目 | 内容 |
+|---|---|---|
+| 1 | RDS Protection | 02 の DB が RDS・Aurora かを決める。RDS なら有効にする |
+| 2 | Runtime Monitoring | エージェントの導入・運用コストと得られる検知の範囲を見て決める |
+| 3 | Malware Protection for S3 | アップロードを受ける S3 があるか(02 の構成には無い)。必要なら別途検討 |
+| 4 | 他リージョン | 使わないリージョンでも有効化するか |
+| 5 | 検出結果の保持・エクスポート | GuardDuty 内の保持期間(90 日とされる)と S3 の保管期間を決める |
+| 6 | 通知先 | メールのみか、チャット連携・インシデント管理ツールに流すか。夜間・休日の受け手 |
+| 7 | 料金 | VPC フローログ・DNS ログの量から月額を見積もる(公式の料金ページと Cost Explorer) |
+| 8 | 複数アカウント | 将来 Organizations 配下になる場合の委任管理者・集約先 |
