@@ -81,6 +81,31 @@ WAF は GuardDuty と違い、**Block した 1 件ごとのイベントを Event
 - Block した 1 件ごとの詳細(IP・URI)は、通知ではなくログで確認する。通知にはメトリクスの数と、ログへの調べ方(Logs Insights のクエリのリンクなど)を添える。
 - Shield Advanced を契約している場合は、DDoS の検知イベントを別に通知できる(本構成は未契約)。
 
+## 3.5 メールと CloudWatch Logs の使い方
+
+| 送り先 | GuardDuty | WAF |
+|---|---|---|
+| **メール** | EventBridge → SNS トピック → メール購読(`09` の Terraform にある)。入力トランスフォーマーで 1 行の文面にする。購読の確認メールの承認が要る。SMS も SNS から送れる | CloudWatch アラーム → SNS トピック → メール(`07` の Terraform にある)。OK(復旧)の通知も付ける |
+| **メールを整形したい** | Lambda で本文を作り、SES または SNS で送る(HTML・複数の宛先・件名の工夫) | 同左 |
+| **CloudWatch Logs** | EventBridge のターゲットに CloudWatch Logs のロググループを指定して、検出結果の JSON をそのまま残す(`09` の Terraform にある。ロググループに EventBridge の書き込みを許可するリソースポリシーが要る) | **WAF ログの出力先**として CloudWatch Logs を選ぶ(ロググループ名は `aws-waf-logs-` で始める。`07` の Terraform にある) |
+| **Logs に残してから** | Logs Insights で検索・集計。メトリクスフィルターで件数を数えてアラームにもできる | 同左(特定の URI・国・ルールで数える) |
+| **S3 に残す** | 検出結果のエクスポート(長期保存・監査) | WAF ログの出力先に S3(または Firehose)を選ぶ。Athena で分析 |
+
+- **メールとログは用途が違う**: メールは「気づく」ため、CloudWatch Logs は「調べる」ため。両方に流すのが基本。
+- CloudWatch Logs は保持日数を決める(ロググループの `retention_in_days`。サンプルは 90 日で、要決定)。
+- WAF のログの出力先は 1 つのログ設定につき 1 つ(CloudWatch Logs・S3・Firehose のどれか)。
+- Network Firewall のログも同様に、ログの種類(ALERT・FLOW)ごとに送り先は 1 つ(`07` の README を参照)。
+
+Logs Insights のクエリ例(WAF ログ、`aws-waf-logs-shop-prd`):
+
+```
+fields @timestamp, action, terminatingRuleId, httpRequest.clientIp, httpRequest.uri
+| filter action = "BLOCK"
+| stats count() as blocks by terminatingRuleId, httpRequest.clientIp
+| sort blocks desc
+| limit 20
+```
+
 ## 4. 02 の構成での推奨
 
 1. SNS トピック `shop-prd-guardduty-alerts` を**共通の集約点**にする(`09` で作成)。

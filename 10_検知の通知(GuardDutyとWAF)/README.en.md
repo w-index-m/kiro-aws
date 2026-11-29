@@ -82,6 +82,31 @@ Alarms created by `07`'s Terraform (shop-prd-*):
 - Per-request detail (IP, URI) is for logs, not notifications. Add the count and a pointer to the log query (e.g. a Logs Insights link) in the message.
 - With Shield Advanced, DDoS detection events can be notified separately (not contracted in this layout).
 
+## 3.5 Using email and CloudWatch Logs
+
+| Destination | GuardDuty | WAF |
+|---|---|---|
+| **Email** | EventBridge → SNS topic → email subscription (in `09`'s Terraform). An input transformer makes it a one-line message. The subscription confirmation must be accepted. SMS is also possible from SNS | CloudWatch alarm → SNS topic → email (in `07`'s Terraform). Add OK (recovery) notifications too |
+| **Nicer email** | Build the body in Lambda and send via SES or SNS (HTML, several recipients, a better subject) | Same |
+| **CloudWatch Logs** | Point an EventBridge target at a CloudWatch Logs log group to keep the finding JSON as-is (in `09`'s Terraform; the log group needs a resource policy that lets EventBridge write) | Choose CloudWatch Logs as the **WAF log destination** (the name must start with `aws-waf-logs-`; in `07`'s Terraform) |
+| **After it is in Logs** | Search and aggregate with Logs Insights; count with metric filters and alarm on them | Same (count by URI, country, rule) |
+| **Keep in S3** | Findings export (long-term storage, audit) | Choose S3 (or Firehose) as the WAF log destination; analyze with Athena |
+
+- **Email and logs serve different purposes**: email is to *notice*, CloudWatch Logs is to *investigate*. Sending to both is the baseline.
+- Decide the CloudWatch Logs retention (`retention_in_days`; the sample uses 90 days, to be decided).
+- A WAF logging configuration has one destination (CloudWatch Logs, S3 or Firehose).
+- Network Firewall logs likewise have one destination per log type (ALERT, FLOW); see `07`'s README.
+
+Logs Insights query example (WAF logs, `aws-waf-logs-shop-prd`):
+
+```
+fields @timestamp, action, terminatingRuleId, httpRequest.clientIp, httpRequest.uri
+| filter action = "BLOCK"
+| stats count() as blocks by terminatingRuleId, httpRequest.clientIp
+| sort blocks desc
+| limit 20
+```
+
 ## 4. Recommended layout for `02`
 
 1. Make SNS topic `shop-prd-guardduty-alerts` the **shared hub** (created in `09`).

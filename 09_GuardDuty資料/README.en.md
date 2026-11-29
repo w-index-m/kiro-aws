@@ -10,7 +10,7 @@ The research is based on search results from 2026-11 (AWS docs, blogs and pricin
 | `docs/AWS_GuardDutyとKiro調査.pptx` / `.pdf` | Research deck (26 slides, v1.0): overview, positioning, setup, findings and response, operations and pricing, working with Kiro |
 | `design/AWS_GuardDuty_方式設計書_サンプル.xlsx` / `.md` | Architecture design (20 design items, protection plan decisions, finding examples, security service comparison, exam-viewpoint check, reference repos, parameter sheets, tests, references, open items) |
 | `design/AWS_GuardDuty_画面一覧_入力サンプル.xlsx` | Input samples for the GuardDuty console screens (enablement, protection plans, export, notification, suppression rules, IP lists, sample findings) |
-| `terraform/` | Terraform for detector, protection plans, S3 export and EventBridge → SNS (`validate` passed; offline `plan` shows 12 resources) |
+| `terraform/` | Terraform for detector, protection plans, S3 export and EventBridge → SNS (`validate` passed; offline `plan` shows 15 resources) |
 | `tools/` | Deck generator `make_deck.js`, design workbook generator `build_guardduty_design.py`, console sample generator `build_guardduty_console_sample.py` |
 
 `make_deck.js` needs pptxgenjs and the pptx skill (point `PPTX_SKILL` at it); `DECK_OUT` changes the output path. The deck uses no images.

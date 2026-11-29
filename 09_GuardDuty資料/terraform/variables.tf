@@ -74,3 +74,9 @@ variable "alert_emails" {
   type        = list(string)
   default     = []
 }
+
+variable "findings_log_retention_days" {
+  description = "CloudWatch Logs に残す検出結果の保持日数(サンプル値。要決定)"
+  type        = number
+  default     = 90
+}

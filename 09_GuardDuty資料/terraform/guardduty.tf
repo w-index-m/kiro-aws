@@ -93,3 +93,36 @@ resource "aws_cloudwatch_event_target" "sns" {
     input_template = "\"[GuardDuty] 重大度 <severity> / <title> / 種類 <type> / アカウント <account> / リージョン <region> / 時刻 <time> / ID <id>\""
   }
 }
+
+# ---------------------------------------------------------------- CloudWatch Logs にも残す(検索・メトリクスフィルター・Logs Insights 用)
+# EventBridge から CloudWatch Logs のロググループへ、検出結果をそのまま書き込む。
+resource "aws_cloudwatch_log_group" "findings" {
+  name              = "/aws/events/${local.prefix}-guardduty-findings"
+  retention_in_days = var.findings_log_retention_days
+
+  tags = { Name = "${local.prefix}-guardduty-findings-log" }
+}
+
+data "aws_iam_policy_document" "findings_log" {
+  statement {
+    sid       = "AllowEventBridgeToWriteLogs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.findings.arn}:*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com", "delivery.logs.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_cloudwatch_log_resource_policy" "findings" {
+  policy_name     = "${local.prefix}-guardduty-findings-events"
+  policy_document = data.aws_iam_policy_document.findings_log.json
+}
+
+resource "aws_cloudwatch_event_target" "logs" {
+  rule      = aws_cloudwatch_event_rule.findings.name
+  target_id = "cwlogs"
+  arn       = aws_cloudwatch_log_group.findings.arn
+}

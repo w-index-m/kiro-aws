@@ -1,7 +1,7 @@
 # GuardDuty Terraform(サンプル)
 
 `02_AWSネットワーク設計書サンプル`(shop-prd-*)の環境に GuardDuty を入れる Terraform です。方式設計書は `../design/` を参照。
-Terraform 1.9.8 + AWS provider 5.82.2 で `validate` 成功、ダミー認証情報のオフライン `plan` で 12 リソースを確認済み(本物の AWS では未適用)。
+Terraform 1.9.8 + AWS provider 5.82.2 で `validate` 成功、ダミー認証情報のオフライン `plan` で 15 リソースを確認済み(本物の AWS では未適用)。
 
 | ファイル | 内容 |
 |---|---|

@@ -392,10 +392,11 @@ pres.addSection({ title: "Kiroでの扱い" });
     ["aws_guardduty_detector", "有効化。更新の出力間隔(15分)"],
     ["aws_guardduty_detector_feature", "保護プランごとのオン・オフ(S3・EBSマルウェア=有効、他は無効)"],
     ["aws_guardduty_publishing_destination", "S3へのエクスポート(KMS暗号化。宛先は既存)"],
-    ["aws_cloudwatch_event_rule / target", "重大度7以上の検出結果を拾う"],
+    ["aws_cloudwatch_event_rule / target", "重大度7以上の検出結果を拾う(入力トランスフォーマーで1行の文面に)"],
+    ["aws_cloudwatch_log_group / resource_policy", "検出結果をCloudWatch Logsにも残す(EventBridgeの書き込みを許可)"],
     ["aws_sns_topic / policy / subscription", "通知(メール購読)"],
-  ], [5.2, 6.93], 1.5, 0.6, 14, "Tf table");
-  stat(s, "12", "plan(オフライン)で作成されるリソース数", 0.6, 5.4, 3.9, 1.3, "Stat tf");
+  ], [5.2, 6.93], 1.5, 0.55, 13, "Tf table");
+  stat(s, "15", "plan(オフライン)で作成されるリソース数", 0.6, 5.4, 3.9, 1.3, "Stat tf");
   card(s, 4.7, 5.4, 8.03, 1.3, "Tf note bg", C.text1);
   s.addText("Terraform 1.9.8 + AWS provider 5.82.2で validate 成功。本物のAWSには未適用。", { x: 4.7, y: 5.4, w: 8.03, h: 1.3, fontSize: 16, color: C.background1, margin: 14, valign: "middle", isTextBox: true, objectName: "Tf note" });
 }
