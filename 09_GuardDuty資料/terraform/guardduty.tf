@@ -74,8 +74,22 @@ resource "aws_cloudwatch_event_rule" "findings" {
   })
 }
 
+# 通知文を読みやすく整える(JSON をそのまま送らない)。Chatbot(Slack・Teams)にもメールにも同じ文面で届く。
 resource "aws_cloudwatch_event_target" "sns" {
   rule      = aws_cloudwatch_event_rule.findings.name
   target_id = "sns"
   arn       = aws_sns_topic.alerts.arn
+
+  input_transformer {
+    input_paths = {
+      severity = "$.detail.severity"
+      type     = "$.detail.type"
+      title    = "$.detail.title"
+      account  = "$.detail.accountId"
+      region   = "$.region"
+      time     = "$.time"
+      id       = "$.detail.id"
+    }
+    input_template = "\"[GuardDuty] 重大度 <severity> / <title> / 種類 <type> / アカウント <account> / リージョン <region> / 時刻 <time> / ID <id>\""
+  }
 }

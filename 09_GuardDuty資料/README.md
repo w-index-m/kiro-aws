@@ -7,8 +7,8 @@ Amazon GuardDuty を `02_AWSネットワーク設計書サンプル`(shop-prd-*�
 
 | パス | 内容 |
 |---|---|
-| `docs/AWS_GuardDutyとKiro調査.pptx` / `.pdf` | 調査スライド(25 枚、v1.0)。全体像・位置づけ・設定方法・検出結果と対応・運用と料金・Kiro での扱い |
-| `design/AWS_GuardDuty_方式設計書_サンプル.xlsx` / `.md` | 方式設計書(方式設計 19 項目、保護プランの採否、検出例、セキュリティ機能比較、試験観点チェック、参考リポジトリ、パラメータシート、試験項目、参考資料、未決事項) |
+| `docs/AWS_GuardDutyとKiro調査.pptx` / `.pdf` | 調査スライド(26 枚、v1.0)。全体像・位置づけ・設定方法・検出結果と対応・運用と料金・Kiro での扱い |
+| `design/AWS_GuardDuty_方式設計書_サンプル.xlsx` / `.md` | 方式設計書(方式設計 20 項目、保護プランの採否、検出例、セキュリティ機能比較、試験観点チェック、参考リポジトリ、パラメータシート、試験項目、参考資料、未決事項) |
 | `design/AWS_GuardDuty_画面一覧_入力サンプル.xlsx` | GuardDuty 設定画面の入力サンプル(有効化・保護プラン・エクスポート・通知・抑制ルール・IP リスト・サンプル検出結果) |
 | `terraform/` | Detector・保護プラン・S3 エクスポート・EventBridge → SNS の Terraform(validate 成功、オフライン plan で 12 リソース) |
 | `tools/` | スライド生成 `make_deck.js`、方式設計書生成 `build_guardduty_design.py`、画面入力サンプル生成 `build_guardduty_console_sample.py` |

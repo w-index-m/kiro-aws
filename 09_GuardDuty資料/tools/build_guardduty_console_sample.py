@@ -61,6 +61,9 @@ sheet("通知入力", "通知(EventBridge・SNS)の入力サンプル", ["No.", 
     [5, "EventBridge > Event pattern", "Source / Detail type", "aws.guardduty / GuardDuty Finding", "", ""],
     [6, "EventBridge > Event pattern", "severity", "numeric >= 7(High・Critical)", "", "Mediumも通知するなら >= 4"],
     [7, "EventBridge > Target", "Target", "SNS topic: shop-prd-guardduty-alerts", "", "チャット連携・Lambdaは別途"],
+    [8, "EventBridge > Target > Additional settings", "Configure target input", "Input transformer(severity・type・title・account・region・time・id を 1 行の文面に)", "", "JSON ではなく読みやすい文面で届く。テンプレートの引用符に注意"],
+    [9, "Amazon Q Developer in chat applications(AWS Chatbot)", "Slack / Teams / Chime のチャンネル設定", "SNS topic: shop-prd-guardduty-alerts を結びつける", "", "要決定。Slack 側の承認が要る"],
+    [10, "CloudWatch > Alarms(WAF)", "通知先", "SNS topic: shop-prd-guardduty-alerts(GuardDuty と共通)", "", "WAF の BlockedRequests のアラームのアクション。OK の通知も付ける"],
 ], sample_col=4, fill_col=5)
 sheet("抑制ルール入力", "抑制ルール(Suppression rules)の入力サンプル", ["No.", "項目", "入力サンプル", "記入欄", "備考"], [6, 32, 70, 26, 66], [
     [1, "Rule name", "shop-prd-suppress-ops-ssh", "", "命名規則 {system}-{env}-{内容}"],

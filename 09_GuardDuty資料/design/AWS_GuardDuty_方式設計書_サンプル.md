@@ -37,6 +37,7 @@
 | 17 | 検知 | Extended Threat Detection | 攻撃の連なり(Attack Sequence)の検出結果を最優先で扱う | 複数のサービス・データソースにまたがる不審な動きを関連づけ、攻撃の連なりとして 1 つの検出結果(重大度 Critical)にまとめる機能。すべての GuardDuty アカウントで有効で、追加料金は無い。検出の網羅性は、有効にした保護プランの範囲による(S3・EC2 マルウェアなどを有効にするほど広がる)。EC2・ECS 向けの検出(AttackSequence:EC2/CompromisedInstanceGroup など)は 2025-12 に追加された。Critical は通知の対象(『通知する重大度 7 以上』に含まれる)とし、受けたら最優先で対応する。 | AWS の発表・ドキュメント(2024-12、2025-12)。対象範囲・検出名は公式で要確認 |
 | 18 | 試験 | 検出結果のテスト | サンプル検出結果と、専用アカウントでの検出テストを使い分ける | 動作確認(通知・保存・抑制)にはサンプル検出結果(create-sample-findings)を使う。本物に近い検出を試すときは、公式の『専用アカウントでの検出結果のテスト』のスクリプト(100 件超の検出結果を生成)や GitHub の awslabs/amazon-guardduty-tester(CDK で構築)を、本番と別の専用アカウントで使う。テストは自社の環境で、事前に関係者の承認を得て行う。 | AWS GuardDuty Docs、AWS Security Blog(Testing and evaluating GuardDuty detections) |
 | 19 | 自動対応 | 自動対応の範囲 | 通知・情報の補強は自動、遮断・隔離は人が承認する | 検出結果 → EventBridge → Lambda・Step Functions で、通知・チケット作成・情報の補強は自動にしてよい。遮断・隔離は、影響の小さい決まった型だけ自動にし、本番の通信を止めうるものは人が承認する。GuardDuty 自体は遮断しない。参考: GitHub の aws-samples/amazon-guardduty-automated-response-sample。 | AWS Well-Architected SEC04-BP03、AWS GuardDuty Docs(EventBridge) |
+| 20 | 通知 | 通知先の設計(GuardDuty と WAF の集約) | SNS トピックを集約点にし、重大度で振り分ける | SNS トピック shop-prd-guardduty-alerts を GuardDuty と WAF で共通にする(WAF のアラームの通知先 waf_alert_topic_arn に同じトピックを指定)。購読はメール(必須)とチャット(AWS Chatbot = 現 Amazon Q Developer in chat applications。Slack・Teams・Chime)。夜間の呼び出しが要るときは Lambda で PagerDuty などへ。重大度の振り分けの目安: Critical = メール + チャット + 呼び出し、High = メール + チャット、Medium = チャット(または日次)、Low = 通知しない(S3 に蓄積)。通知文は EventBridge の入力トランスフォーマーで 1 行に整形する。同じ検出結果の更新でもイベントが出るため、重なるときは Lambda で ID ごとに整理するか更新間隔を長くする。 | 10_検知の通知(GuardDutyとWAF)。AWS GuardDuty Docs(EventBridge)、AWS Security Blog(Security Hub と AWS Chatbot) |
 
 ## 保護プランの採否
 
@@ -120,9 +121,11 @@
 |---|---|---|---|
 | 1 | エクスポート先(S3) | shop-prd-guardduty-findings | 要置換。既存バケット。GuardDuty の書き込みを許可 |
 | 2 | 暗号化(KMS) | 既存の KMS キー | 要置換。GuardDuty の利用を許可 |
-| 3 | EventBridge ルール | shop-prd-guardduty-findings | source=aws.guardduty / detail-type=GuardDuty Finding / severity >= 7 |
+| 3 | EventBridge ルール | shop-prd-guardduty-findings | source=aws.guardduty / detail-type=GuardDuty Finding / severity >= 7。ターゲットに入力トランスフォーマー(1 行の文面) |
 | 4 | SNS トピック | shop-prd-guardduty-alerts | メール購読(alert_emails)。チャット連携は別途 |
-| 5 | 通知する重大度 | 7 以上(High) | Medium も通知したい場合は 4 |
+| 5 | 通知する重大度 | 7 以上(High・Critical) | Medium も通知したい場合は 4 |
+| 6 | チャット連携 | AWS Chatbot(Amazon Q Developer in chat applications)のチャンネル設定に SNS トピックを結びつける | Slack・Teams・Chime。Slack 側の承認が必要。要決定 |
+| 7 | WAF との集約 | WAF のアラームの通知先(07 の waf_alert_topic_arn)に同じ SNS トピックを指定 | GuardDuty と WAF の通知を 1 か所に集める |
 
 ## 動作確認(試験項目)
 

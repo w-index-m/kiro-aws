@@ -101,3 +101,77 @@ resource "aws_wafv2_web_acl_logging_configuration" "this" {
     single_header { name = "cookie" }
   }
 }
+
+# ---------------------------------------------------------------- 通知(CloudWatch アラーム -> SNS)
+# WAF は、Block した 1 件ごとのイベントを EventBridge へは出さない。通知は CloudWatch メトリクスのアラームで行う。
+# メトリクス名前空間 AWS/WAFV2、ディメンション WebACL・Region・Rule(Rule=ALL は Web ACL 全体の合計)。
+locals {
+  waf_alarm_actions = var.waf_alert_topic_arn == "" ? [] : [var.waf_alert_topic_arn]
+}
+
+# Block が急増したとき(全ルールの合計)
+resource "aws_cloudwatch_metric_alarm" "waf_blocked_spike" {
+  alarm_name          = "${local.prefix}-waf-blocked-spike"
+  alarm_description   = "WAF の Block が 5 分間に ${var.waf_blocked_threshold} 件以上"
+  namespace           = "AWS/WAFV2"
+  metric_name         = "BlockedRequests"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = var.waf_blocked_threshold
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  dimensions = {
+    WebACL = aws_wafv2_web_acl.this.name
+    Region = var.region
+    Rule   = "ALL"
+  }
+
+  alarm_actions = local.waf_alarm_actions
+  ok_actions    = local.waf_alarm_actions
+}
+
+# 回数制限ルールが 1 件でも Block したとき
+resource "aws_cloudwatch_metric_alarm" "waf_rate_limit_hit" {
+  alarm_name          = "${local.prefix}-waf-rate-limit-hit"
+  alarm_description   = "回数制限ルール(${local.prefix}-rate-limit)が Block した"
+  namespace           = "AWS/WAFV2"
+  metric_name         = "BlockedRequests"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  dimensions = {
+    WebACL = aws_wafv2_web_acl.this.name
+    Region = var.region
+    Rule   = "${local.prefix}-rate-limit"
+  }
+
+  alarm_actions = local.waf_alarm_actions
+}
+
+# SQL インジェクションのルールが一致したとき(Count 運用中は CountedRequests、Block 化後は BlockedRequests を見る)
+resource "aws_cloudwatch_metric_alarm" "waf_sqli_match" {
+  alarm_name          = "${local.prefix}-waf-sqli-match"
+  alarm_description   = "SQL database ルール(優先度 40)に一致した(Count 運用中は CountedRequests)"
+  namespace           = "AWS/WAFV2"
+  metric_name         = var.waf_managed_rules_count_only ? "CountedRequests" : "BlockedRequests"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+
+  dimensions = {
+    WebACL = aws_wafv2_web_acl.this.name
+    Region = var.region
+    Rule   = "AWS-AWSManagedRulesSQLiRuleSet"
+  }
+
+  alarm_actions = local.waf_alarm_actions
+}

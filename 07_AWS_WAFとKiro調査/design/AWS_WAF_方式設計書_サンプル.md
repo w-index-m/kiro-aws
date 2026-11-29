@@ -31,7 +31,7 @@
 | 9 | ルール | 許可IP(未採用) | 許可IPルールは設けない | 02 の構成では許可IPのAllowルールを置かない(保守拠点からの通信もWAFの検査を通す)。必要になった場合は IP set と優先度1のAllowルールを追加する(Allowに一致すると以降のルールを評価しない点に注意)。 | 02 の WAF 定義(5ルール)に合わせた |
 | 10 | 運用 | 導入手順 | Countで開始し、段階的にBlockへ移行 | 初期は各ルールをCount(マネージドルールは上書き)。Sampled requestsとログで誤検知を確認し、問題なければBlockへ切り替える。誤検知は該当ルールのみCountにする、または範囲を限定して除外する。例: ALBでは8KB超のボディをCore rule setのSizeRestrictions_BODYがブロックするため、ファイルアップロード等のパスは対象を限定して除外する。 | 誤検知による業務影響を避ける |
 | 11 | 運用 | ログ | CloudWatch Logsに保存し、機密ヘッダはマスクする | 送信先: aws-waf-logs-shop-prd(CloudWatch Logsのロググループ、同一リージョン)。authorization、cookieヘッダをマスク。 | ロググループ名は aws-waf-logs- で始める必要がある。02 のログ方針(WAFはCloudWatch Logs)と同一 |
-| 12 | 運用 | 監視 | CloudWatchメトリクスで可視化する | 全ルールのメトリクスを有効化し、Blockの急増をアラーム化する(しきい値は運用で決定)。 |  |
+| 12 | 運用 | 監視・通知 | CloudWatchメトリクスで可視化し、アラームをSNSで通知する | 全ルールのメトリクスを有効化する。WAFはBlock 1件ごとのイベントをEventBridgeへ出さないため、通知はCloudWatchアラーム(名前空間 AWS/WAFV2、ディメンション WebACL・Region・Rule)で行う。アラーム: shop-prd-waf-blocked-spike(Rule=ALLのBlockedRequestsが5分に100件以上。サンプル値)、shop-prd-waf-rate-limit-hit(回数制限ルールが1件以上Block)、shop-prd-waf-sqli-match(SQL databaseルールの一致。Count運用中はCountedRequests)。アクションはSNSトピックshop-prd-guardduty-alerts(GuardDutyと共通の集約点)。アラームは状態が変わったときに通知されるため、OKの通知も付ける。詳細な条件(特定のURIなど)はログのメトリクスフィルターで作る。 | 通知方法の全体は 10_検知の通知(GuardDutyとWAF)。しきい値は実トラフィックで決める |
 | 13 | 運用 | 権限 | 最小権限とする | WAFの設定変更権限と参照権限を分離する。Terraform実行用・Kiro用のIAMロールは別途定義(参照専用から開始)。 |  |
 | 14 | 運用 | 構成管理 | Terraformで管理する(予定) | wafv2のリソースをコード化する。マネージドルールグループのバージョンを固定するかは運用時に検討する(更新による誤検知増加への備え)。 | コードとパラメータシートの値を一致させる |
 | 15 | 容量/料金 | WCUと料金 | WCUを把握したうえでルールを追加する | 合計1,127 WCU(『P_ルール』参照。Core rule set 700、SQL database 200、Known bad inputs 200、IP reputation 25は公式記載値、自前のレート制限は概数 2)。Web ACLの上限は5,000 WCUで、基本料金に含まれるのは1,500 WCUまで(超過分は追加料金)。本構成は1,500以内。料金はWeb ACL数、ルール数(マネージドルールグループは1つ追加ごとに月額)、リクエスト数に応じて発生するため、単価は公式の料金ページで確認する。 | 有料のマネージドルールは追加時に自動購読となるため、追加前に料金を確認する |
@@ -143,7 +143,7 @@ Web ACL --> logs: CloudWatch Logs aws-waf-logs-shop-prd
 | 3 | Redacted fields | Header: authorization, cookie |  |
 | 4 | Filter logging | なし(全リクエスト) | コスト抑制が必要ならBlockのみに変更 |
 | 5 | 保管期間 | 要決定(CloudWatch Logsの保持期間) | 02 の未決事項と合わせて決める |
-| 6 | CloudWatchメトリクス | 全ルール有効 | Blockの急増をアラーム化 |
+| 6 | CloudWatchメトリクス・アラーム | 全ルール有効。アラーム3つ(blocked-spike / rate-limit-hit / sqli-match)→ SNS shop-prd-guardduty-alerts | しきい値は実トラフィックで決める。通知先は GuardDuty と共通 |
 
 ## コンソール操作手順(概要)
 
@@ -172,6 +172,7 @@ Web ACL --> logs: CloudWatch Logs aws-waf-logs-shop-prd
 | 6 | Firewall経由 | インターネットからALBへアクセスし、Network FirewallのFLOWログを確認する | Firewall(同じAZ)を経由してALBに届き、戻りも同じAZを通る |  |
 | 7 | ログ出力 | CloudWatch Logsのロググループを確認する | aws-waf-logs-shop-prd にログが出力される |  |
 | 8 | メトリクス | CloudWatchでWAFのメトリクスを確認する | 各ルールのメトリクスが表示される |  |
+| 9 | アラーム通知 | テスト環境から、SQLiを模した文字列を送る(事前に関係者の承認を得て)。Count運用中は shop-prd-waf-sqli-match が ALARM になる | SNSからメール(またはチャット)の通知が届く。復旧(OK)の通知も届く |  |
 
 ## 試験で問われやすい観点と、本設計での反映状況
 

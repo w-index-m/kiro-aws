@@ -250,6 +250,20 @@ pres.addSection({ title: "設定方法" });
   note(s, "出典: AWS GuardDuty Docs(Exporting findings to Amazon S3、Processing findings with Amazon EventBridge)。", 6.8);
 }
 {
+  const s = content("通知の拡張:チャット・重大度・WAFとの集約", "設定方法");
+  tbl(s, ["重大度", "通知先", "受け手"], [
+    ["Critical(攻撃の連なり)", "メール + チャット + 呼び出し(夜間も)", "当番。最優先"],
+    ["High(7.0〜8.9)", "メール + チャット", "当番。当日中に確認"],
+    ["Medium(4.0〜6.9)", "チャット(または日次のまとめ)", "担当チーム。日次で確認"],
+    ["Low(1.0〜3.9)", "通知しない(S3・Security Hubに蓄積)", "週次で確認"],
+  ], [3.4, 5.4, 3.33], 1.45, 0.52, 14, "Notify table");
+  tcard(s, 0.6, 4.5, 3.9, 2.1, "Card nt1", "チャット連携", "SNSトピックをAWS Chatbot(現 Amazon Q Developer in chat applications)に結びつけ、Slack・Teams・Chimeへ。", { tsize: 18, bsize: 14 });
+  tcard(s, 4.715, 4.5, 3.9, 2.1, "Card nt2", "文面と重なり", "EventBridgeの入力トランスフォーマーで1行に整形。同じ検出結果の更新でもイベントが出るので、重なるときはLambdaでIDごとに整理。", { tsize: 18, bsize: 14 });
+  tcard(s, 8.83, 4.5, 3.9, 2.1, "Card nt3", "WAFとの集約", "WAFはBlock 1件ごとのイベントを出さない。CloudWatchアラーム→同じSNSトピックに集める(通知方法の全体は10番のフォルダ)。", { tsize: 18, bsize: 14 });
+  note(s, "出典: AWS GuardDuty Docs(EventBridge)、AWS Security Blog(Security HubとAWS Chatbot)、Classmethodの解説記事。重大度別の振り分けは当方の案。", 6.75);
+}
+
+{
   const s = content("抑制ルールと、信頼IP・脅威IPのリスト", "設定方法");
   tcard(s, 0.6, 1.5, 5.96, 2.7, "Card sup", "抑制ルール", "条件に合う検出結果を自動でアーカイブする。運用端末192.168.100.0/24からのSSHなど、既知の運用が対象。\n検出結果が見えなくなるので、条件は最小限にし、理由と見直し日を記録する。", { tsize: 20, bsize: 16 });
   tcard(s, 6.77, 1.5, 5.96, 2.7, "Card trust", "信頼IPリスト", "自社の固定IPなど。リージョンごとに1つ(増やせない)、最大2,000件、IPv4。\nドメイン名・プライベートIP・IPv6を入れても検出は止まらない。", { tsize: 20, bsize: 16 });

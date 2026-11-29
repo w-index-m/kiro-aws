@@ -409,8 +409,23 @@ pres.addSection({ title: "運用" });
   const s = content("ログ・監視・権限", "運用");
   tcard(s, 0.6, 1.55, 3.9, 3.3, "Card log", "ログ", "CloudWatch Logs の aws-waf-logs-shop-prd(同一リージョン)に保存。authorizationとcookieはマスク。保持期間は要決定。", { tsize: 20, bsize: 18 });
   tcard(s, 4.715, 1.55, 3.9, 3.3, "Card metric", "メトリクス", "全ルールのCloudWatchメトリクスを有効化。Sampled requestsで一致した通信を確認する。", { tsize: 20, bsize: 18 });
-  tcard(s, 8.83, 1.55, 3.9, 3.3, "Card alarm", "アラーム", "Blockの急増を通知する。しきい値は運用で決める。", { tsize: 20, bsize: 18 });
+  tcard(s, 8.83, 1.55, 3.9, 3.3, "Card alarm", "アラーム", "Blockの急増などをCloudWatchアラームで検知し、SNSで通知する(次ページ)。しきい値は運用で決める。", { tsize: 20, bsize: 16 });
   tcard(s, 0.6, 5.1, 12.13, 1.6, "Card ops", "権限と構成管理", "設定変更の権限と参照の権限を分ける。Terraformでコード管理する予定で、コードとパラメータシートの値を一致させる。", { tsize: 20, bsize: 18 });
+}
+
+// ---------------------------------------------------------------- 9b notification
+{
+  const s = content("WAFの検知を通知する", "運用");
+  tcard(s, 0.6, 1.55, 5.96, 2.45, "Card ntf1", "WAFは1件ごとのイベントを出さない", "GuardDutyと違い、BlockしたリクエストをEventBridgeへは出さない。通知はCloudWatchメトリクス(AWS/WAFV2)のアラームで行い、詳細はログで調べる。", { tsize: 20, bsize: 16 });
+  tcard(s, 6.77, 1.55, 5.96, 2.45, "Card ntf2", "メトリクスとディメンション", "BlockedRequests / CountedRequests / AllowedRequests。ディメンションは WebACL・Region・Rule(Rule=ALLは全体)。1分ごとに報告される。", { tsize: 20, bsize: 16 });
+  const H = (t) => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text1 } } });
+  const R = (a, b, c, z) => [a, b, c].map((t, j) => ({ text: t, options: { bold: j === 0, fill: { color: z ? C.background2 : C.background1 } } }));
+  s.addTable([[H("アラーム"), H("条件"), H("意味")],
+    R("shop-prd-waf-blocked-spike", "Rule=ALLのBlockが5分に100件以上(サンプル値)", "Blockの急増", false),
+    R("shop-prd-waf-rate-limit-hit", "回数制限ルールのBlockが1件以上", "特定IPから過剰アクセス", true),
+    R("shop-prd-waf-sqli-match", "SQL databaseルールの一致が1件以上", "SQLインジェクションの試み", false),
+  ], { x: 0.6, y: 4.2, w: 12.13, colW: [4.2, 5.2, 2.73], rowH: 0.5, fontSize: 13, color: C.text1, valign: "middle", border: { type: "solid", pt: 0.5, color: "D0D6DD" }, objectName: "Alarm table" });
+  note(s, "アラームは状態が変わったとき(OK→ALARM)に通知する。通知先はGuardDutyと同じSNSトピック。細かい条件はログのメトリクスフィルターで。出典: AWS WAF Developer Guide(メトリクスとディメンション)。", 6.7);
 }
 
 // ---------------------------------------------------------------- 10 WCU

@@ -18,9 +18,10 @@ Kiro・AWS を **二重に調べていた** ため、重なりと食い違いを
 | `04_ALB設計書の自動作成/` | ALB の describe から設計書・パラメータシートを作る | `出力/basic-design.md` |
 | `05_DirectConnect_BGP/` | DX のオンプレ側 BGP 設計をラボで先に検証 | `README.md` |
 | `06_ラボのALB模擬/` | aws-cli 構文で動く模擬 ALB | `README.md` |
-| `07_AWS_WAFとKiro調査/` | WAF の方式設計(02 の値に統一)・Terraform サンプル(02 の構成)・Kiro の画面/料金調査スライド(42 枚) | `docs/AWS_WAFとKiro調査.pdf`、`design/` |
+| `07_AWS_WAFとKiro調査/` | WAF の方式設計(02 の値に統一)・Terraform サンプル(02 の構成)・Kiro の画面/料金調査スライド(43 枚) | `docs/AWS_WAFとKiro調査.pdf`、`design/` |
+| `10_検知の通知(GuardDutyとWAF)/` | GuardDuty と WAF で検知したものを通知する方法(EventBridge・SNS・Chatbot・CloudWatch アラーム、重大度別の振り分け、02 向けの推奨構成)。Terraform は `09`(GuardDuty)と `07`(WAF)にある | `README.md` |
 | `08_補助資料/` | AI エージェントのサンドボックス比較 | `ai-agent-sandboxes.md` |
-| `09_GuardDuty資料/` | GuardDuty の調査スライド(25 枚)・方式設計書・画面入力サンプル・Terraform(02 の構成に合わせたサンプル。WAF の 07 と同じ構成)と、AWS の公式ページ・サミット等の参考資料 | `docs/AWS_GuardDutyとKiro調査.pdf`、`README.md` |
+| `09_GuardDuty資料/` | GuardDuty の調査スライド(26 枚)・方式設計書・画面入力サンプル・Terraform(02 の構成に合わせたサンプル。WAF の 07 と同じ構成)と、AWS の公式ページ・サミット等の参考資料 | `docs/AWS_GuardDutyとKiro調査.pdf`、`README.md` |
 
 下の「1〜11 章」は Kiro と AWS 構築の要点まとめ(主に `01`)、「12 章」は `07` の要点です。
 
@@ -35,14 +36,14 @@ Kiro・AWS を二重に調べていたため、`01`〜`06`(AWS資料まとめ)�
 | VPC・DX の方式設計 | `02` | `07` にあった別サンプル(VPC `10.10.0.0/16`)の方式設計書・パラメータシートは**削除**(Git 履歴に残る) |
 | WAF の設計 | `07/design`(詳細)+ `02`(値) | 値を `02` に統一: Web ACL `shop-prd-webacl`、ルール 5 本(優先度 10〜50、約 1,127 WCU)、ログは CloudWatch Logs `aws-waf-logs-shop-prd`、許可 IP ルール・IP set は廃止 |
 | Network Firewall | `02`・`03` | `07` の WAF 設計書も「採用」に変更(IGW → Firewall → ALB の経路) |
-| Terraform | `07/terraform` | `02` の構成に作り直し(`shop-prd-*`、`10.20.0.0/16`、firewall サブネット、エッジルート、Network Firewall、DX VLAN 101/102・ASN 65010、WAF)。`validate` 成功・オフライン `plan` で 80 リソース(本物の AWS では未適用) |
+| Terraform | `07/terraform` | `02` の構成に作り直し(`shop-prd-*`、`10.20.0.0/16`、firewall サブネット、エッジルート、Network Firewall、DX VLAN 101/102・ASN 65010、WAF)。`validate` 成功・オフライン `plan` で 83 リソース(本物の AWS では未適用) |
 | WAF 画面入力サンプル(xlsx) | `07/design` | 名称・ルール・ログ・優先度を `02` に統一。IP set のシートは削除 |
 | 設計書の自動生成ツール | `02`・`03`・`04` の Python、`07/tools/build_waf_design.py` | 対象が別。WAF 設計書は `build_waf_design.py` で再生成できる |
 
 ### 未確認・未決の点
 
-- **スライド(`07/docs/AWS_WAFとKiro調査.pptx` / `.pdf`、42 枚)も `02` の値に作り直しました(v1.27)**。`07/tools/make_deck.js` と、同梱した Kiro 画面(`tools/kiroimg/`)から再生成しています。
-- `07/terraform` は Terraform 1.9.8 + AWS provider 5.82.2 で `validate` 成功、ダミー認証情報のオフライン `plan` で 80 リソースを確認(本物の AWS では未適用)。この確認で、Network Firewall は「ALERT を S3 と CloudWatch Logs の両方へ」を 1 つのログ設定では作れないと分かった(`02` の記述の要見直し点。Terraform は ALERT・FLOW とも S3)。
+- **スライド(`07/docs/AWS_WAFとKiro調査.pptx` / `.pdf`、43 枚)も `02` の値に作り直しました(v1.27)**。`07/tools/make_deck.js` と、同梱した Kiro 画面(`tools/kiroimg/`)から再生成しています。
+- `07/terraform` は Terraform 1.9.8 + AWS provider 5.82.2 で `validate` 成功、ダミー認証情報のオフライン `plan` で 83 リソースを確認(本物の AWS では未適用)。この確認で、Network Firewall は「ALERT を S3 と CloudWatch Logs の両方へ」を 1 つのログ設定では作れないと分かった(`02` の記述の要見直し点。Terraform は ALERT・FLOW とも S3)。
 - OS 更新の配布元ドメインなど、`02` で未決の項目は未決のままです。
 
 ## 注意
@@ -196,7 +197,7 @@ Kiro のクラウドセッションは他社(Claude Code Web・Codex・Copilot c
 
 | パス | 内容 |
 |---|---|
-| `07_AWS_WAFとKiro調査/docs/AWS_WAFとKiro調査.pptx` / `.pdf` | 調査スライド(42 枚) |
+| `07_AWS_WAFとKiro調査/docs/AWS_WAFとKiro調査.pptx` / `.pdf` | 調査スライド(43 枚) |
 | `07_AWS_WAFとKiro調査/design/AWS_WAF_方式設計書_サンプル.xlsx` / `.md` | WAF 方式設計書(v1.3) |
 | `07_AWS_WAFとKiro調査/design/AWS_WAF_画面一覧_入力サンプル.xlsx` | WAF 設定画面の入力サンプル |
 | `07_AWS_WAFとKiro調査/terraform/` | `02` の構成の Terraform(VPC・Network Firewall・エッジルート・SG・DX・WAF。`terraform.tfvars` が `02` のパラメータシートに対応。validate 成功・オフライン plan 確認済み) |

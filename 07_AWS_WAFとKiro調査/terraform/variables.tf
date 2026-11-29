@@ -125,3 +125,15 @@ variable "waf_rate_limit" {
   type        = number
   default     = 2000
 }
+
+variable "waf_alert_topic_arn" {
+  description = "WAF のアラームの通知先 SNS トピックの ARN(例: 09_GuardDuty資料 の alerts_topic_arn と同じものを使うと、GuardDuty と WAF の通知を 1 か所に集められる)。空なら通知先を付けない"
+  type        = string
+  default     = ""
+}
+
+variable "waf_blocked_threshold" {
+  description = "5 分間に Block されたリクエストがこの数以上になったらアラーム(サンプル値。実トラフィックで決める)"
+  type        = number
+  default     = 100
+}

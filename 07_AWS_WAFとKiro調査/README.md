@@ -3,7 +3,7 @@
 AWS WAFの方式設計(サンプル)と、Kiroの画面・料金・使い方をまとめた資料一式です。
 
 ## 内容
-- `docs/AWS_WAFとKiro調査.pptx` ... 調査スライド(42枚、v1.27。02 の値に統一)。PDF版も同梱
+- `docs/AWS_WAFとKiro調査.pptx` ... 調査スライド(43枚、v1.27。02 の値に統一)。PDF版も同梱
 - `design/AWS_WAF_方式設計書_サンプル.xlsx / .md` ... WAFの方式設計書(サンプル)
 - `design/AWS_WAF_画面一覧_入力サンプル.xlsx` ... WAF設定画面の入力サンプル
 - `terraform/` ... ネットワーク・Network Firewall・WAFのTerraformサンプル(02_AWSネットワーク設計書サンプルの構成)

@@ -19,9 +19,10 @@ Because Kiro and AWS were **researched twice**, the overlaps and inconsistencies
 | `04_ALB設計書の自動作成/` | Generate a design doc and parameter sheet from ALB `describe` output | `出力/basic-design.md` |
 | `05_DirectConnect_BGP/` | On-prem BGP design for Direct Connect, verified in the lab first | `README.md` |
 | `06_ラボのALB模擬/` | Mock ALB driven by aws-cli syntax | `README.md` |
-| `07_AWS_WAFとKiro調査/` | WAF design (values unified to 02), Terraform sample (02's layout), and the Kiro screens/pricing research deck (42 slides) | `docs/AWS_WAFとKiro調査.pdf`, `design/` |
+| `07_AWS_WAFとKiro調査/` | WAF design (values unified to 02), Terraform sample (02's layout), and the Kiro screens/pricing research deck (43 slides) | `docs/AWS_WAFとKiro調査.pdf`, `design/` |
+| `10_検知の通知(GuardDutyとWAF)/` | How to notify on GuardDuty and WAF detections (EventBridge, SNS, Chatbot, CloudWatch alarms, severity routing, recommended layout for `02`); the Terraform is in `09` (GuardDuty) and `07` (WAF) | `README.en.md` |
 | `08_補助資料/` | Comparison of AI agent sandboxes | `ai-agent-sandboxes.md` |
-| `09_GuardDuty資料/` | GuardDuty research deck (25 slides), architecture design, console input sample and Terraform (aligned with `02`, same set as the WAF folder `07`), plus AWS reference pages / summit materials | `docs/AWS_GuardDutyとKiro調査.pdf`, `README.en.md` |
+| `09_GuardDuty資料/` | GuardDuty research deck (26 slides), architecture design, console input sample and Terraform (aligned with `02`, same set as the WAF folder `07`), plus AWS reference pages / summit materials | `docs/AWS_GuardDutyとKiro調査.pdf`, `README.en.md` |
 
 Chapters 1–11 below summarize Kiro and building on AWS (mainly from `01`); chapter 12 summarizes `07`.
 
@@ -36,14 +37,14 @@ Kiro and AWS were researched twice, so `01`–`06` (AWS materials) and `07` (WAF
 | VPC / DX design | `02` | `07`'s separate sample (VPC `10.10.0.0/16`) design doc and parameter sheet were **deleted** (kept in Git history) |
 | WAF design | `07/design` (detail) + `02` (values) | Values unified to `02`: Web ACL `shop-prd-webacl`, 5 rules (priority 10–50, about 1,127 WCU), logs to CloudWatch Logs `aws-waf-logs-shop-prd`; allow-IP rule and IP set removed |
 | Network Firewall | `02`, `03` | `07`'s WAF design now also says "adopted" (IGW → Firewall → ALB path) |
-| Terraform | `07/terraform` | Rebuilt on `02`'s layout (`shop-prd-*`, `10.20.0.0/16`, firewall subnets, edge routes, Network Firewall, DX VLAN 101/102 and ASN 65010, WAF). `validate` passed; offline `plan` shows 80 resources; not applied to real AWS |
+| Terraform | `07/terraform` | Rebuilt on `02`'s layout (`shop-prd-*`, `10.20.0.0/16`, firewall subnets, edge routes, Network Firewall, DX VLAN 101/102 and ASN 65010, WAF). `validate` passed; offline `plan` shows 83 resources; not applied to real AWS |
 | WAF console input sample (xlsx) | `07/design` | Names, rules, logging and priorities unified to `02`; IP set sheet removed |
 | Design doc generators | Python in `02`, `03`, `04`; `07/tools/build_waf_design.py` | Different targets. The WAF design doc can be regenerated with `build_waf_design.py` |
 
 ### Open points
 
-- **The deck (`07/docs/AWS_WAFとKiro調査.pptx` / `.pdf`, 42 slides) was also rebuilt on `02`'s values (v1.27)**, regenerated from `07/tools/make_deck.js` and the bundled Kiro screenshots (`tools/kiroimg/`).
-- `07/terraform` passes `terraform validate` (Terraform 1.9.8, AWS provider 5.82.2) and an offline `plan` with dummy credentials shows 80 resources; it has not been applied to real AWS. The check also revealed that Network Firewall cannot send ALERT logs to both S3 and CloudWatch Logs in one logging configuration (a point to revisit in `02`; the Terraform sends ALERT and FLOW to S3).
+- **The deck (`07/docs/AWS_WAFとKiro調査.pptx` / `.pdf`, 43 slides) was also rebuilt on `02`'s values (v1.27)**, regenerated from `07/tools/make_deck.js` and the bundled Kiro screenshots (`tools/kiroimg/`).
+- `07/terraform` passes `terraform validate` (Terraform 1.9.8, AWS provider 5.82.2) and an offline `plan` with dummy credentials shows 83 resources; it has not been applied to real AWS. The check also revealed that Network Firewall cannot send ALERT logs to both S3 and CloudWatch Logs in one logging configuration (a point to revisit in `02`; the Terraform sends ALERT and FLOW to S3).
 - Items left undecided in `02`, such as the OS-update distribution domain, remain undecided.
 
 ## Notes

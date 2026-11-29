@@ -51,3 +51,7 @@ dx_vifs = {
 
 # BGP認証キーはここに書かない。環境変数で渡す例:
 #   export TF_VAR_bgp_auth_keys='{"a":"<key-a>","b":"<key-b>"}'
+
+# WAF のアラームの通知先。09_GuardDuty資料 の Terraform の出力 alerts_topic_arn と同じ SNS トピックを指定する(要置換)
+waf_alert_topic_arn   = "arn:aws:sns:ap-northeast-1:111122223333:shop-prd-guardduty-alerts"
+waf_blocked_threshold = 100
