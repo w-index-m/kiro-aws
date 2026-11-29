@@ -7,9 +7,13 @@ Amazon GuardDuty を `02_AWSネットワーク設計書サンプル`(shop-prd-*�
 
 | パス | 内容 |
 |---|---|
-| `design/AWS_GuardDuty_方式設計書_サンプル.xlsx` / `.md` | 方式設計書(方式設計 17 項目、保護プランの採否、検出例、パラメータシート、試験項目、未決事項、参考資料) |
+| `docs/AWS_GuardDutyとKiro調査.pptx` / `.pdf` | 調査スライド(25 枚、v1.0)。全体像・位置づけ・設定方法・検出結果と対応・運用と料金・Kiro での扱い |
+| `design/AWS_GuardDuty_方式設計書_サンプル.xlsx` / `.md` | 方式設計書(方式設計 19 項目、保護プランの採否、検出例、セキュリティ機能比較、試験観点チェック、参考リポジトリ、パラメータシート、試験項目、参考資料、未決事項) |
+| `design/AWS_GuardDuty_画面一覧_入力サンプル.xlsx` | GuardDuty 設定画面の入力サンプル(有効化・保護プラン・エクスポート・通知・抑制ルール・IP リスト・サンプル検出結果) |
 | `terraform/` | Detector・保護プラン・S3 エクスポート・EventBridge → SNS の Terraform(validate 成功、オフライン plan で 12 リソース) |
-| `tools/build_guardduty_design.py` | 方式設計書(xlsx / md)を作るスクリプト |
+| `tools/` | スライド生成 `make_deck.js`、方式設計書生成 `build_guardduty_design.py`、画面入力サンプル生成 `build_guardduty_console_sample.py` |
+
+`make_deck.js` は pptxgenjs と pptx スキル(`PPTX_SKILL` で場所を指定)が必要。出力先は `DECK_OUT` で変えられる。スライドには画像を使っていない。
 
 ## GuardDuty の要点
 
@@ -17,6 +21,9 @@ Amazon GuardDuty を `02_AWSネットワーク設計書サンプル`(shop-prd-*�
 - **保護プラン**: 基本の脅威検出に加えて、S3 Protection、Malware Protection(EC2 の EBS / S3 へのアップロード)、RDS Protection、EKS Protection、Lambda Protection、Runtime Monitoring(EKS・EC2・ECS の OS レベル)。初めて有効化すると、**Runtime Monitoring 以外は自動で有効**になる。
 - **Extended Threat Detection**: 複数のデータソースにまたがる不審な動きを関連づけ、攻撃の連なり(Attack Sequence)として **Critical** の検出結果にまとめる。すべてのアカウントで有効、追加料金なし。EC2・ECS 向けは 2025-12 に追加。
 - **料金**: 分析するログの量(VPC フローログ・DNS ログは GB 単位の段階料金、CloudTrail はイベント数)と保護プランごと。**ログのフィルタ設定は GuardDuty の処理量・課金を減らさない**。初めて有効化するアカウントには 30 日の無料トライアル(基本・S3・EKS が対象。Malware Protection for S3 は対象外)。
+- **重大度**: Low・Medium・High・Critical の 4 段階。Critical は攻撃の連なり(Extended Threat Detection)。
+- **IP リスト**: 信頼 IP リストはリージョンごとに 1 つ(最大 2,000 件)、脅威 IP リストは 6 つ(1 つ最大 25 万件)。どちらも増やせない。
+- **検出のテスト**: サンプル検出結果(通知・保存の確認)と、専用アカウントでの検出テスト(公式スクリプトや awslabs/amazon-guardduty-tester)。
 - **通知**: 検出結果は既定で EventBridge に送られる。S3 へのエクスポートは任意(送り先を先に作っておく)。更新間隔は FIFTEEN_MINUTES / ONE_HOUR / SIX_HOURS。
 - **複数アカウント**: Organizations の委任管理者で集約できる。
 
@@ -42,4 +49,5 @@ Amazon GuardDuty を `02_AWSネットワーク設計書サンプル`(shop-prd-*�
 - 公式: [What is Amazon GuardDuty?](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html)、[Protection plans](https://docs.aws.amazon.com/guardduty/latest/ug/protection-plans-overview.html)、[Extended Threat Detection](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-extended-threat-detection.html)、[Estimating usage cost](https://docs.aws.amazon.com/guardduty/latest/ug/monitoring_costs.html)、[S3 へのエクスポート](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_exportfindings.html)、[GuardDuty の製品ページ](https://aws.amazon.com/guardduty/)
 - AWS ブログ: [日本語 GuardDuty タグ](https://aws.amazon.com/jp/blogs/news/tag/amazon-guardduty)、[保護プランと Extended Threat Detection](https://aws.amazon.com/blogs/security/navigating-amazon-guardduty-protection-plans-and-extended-threat-detection)、[EC2・ECS 向け Extended Threat Detection(2025-12)](https://aws.amazon.com/blogs/aws/amazon-guardduty-adds-extended-threat-detection-for-amazon-ec2-and-amazon-ecs)
 - AWS サミット: [AWS Summit Japan 2024「GuardDuty によるサイバーハイジーンの実現」(レポート)](https://dev.classmethod.jp/articles/saichan-awssummit2024-ap06/)、2019・2018 のレポートあり。**2025・2026 年の Summit Japan の GuardDuty セッション資料は、検索では見つからなかった**(Summit 公式の資料公開ページで確認)
+- GitHub: [awslabs/amazon-guardduty-tester](https://github.com/awslabs/amazon-guardduty-tester)(検出のテスト)、[aws-samples/amazon-guardduty-automated-response-sample](https://github.com/aws-samples/amazon-guardduty-automated-response-sample)(自動対応のサンプル)
 - Black Belt: [2018-05-09 版](https://pages.awscloud.com/rs/112-TZM-766/images/20180509_AWS-BlackBelt_Amazon-GuardDuty.pdf)(最新版は見つからず、機能・料金は古い)

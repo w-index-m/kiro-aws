@@ -27,7 +27,7 @@
 | 7 | 通知 | 更新間隔 | 更新の通知間隔は 15 分とする | 検出結果が更新されたときの EventBridge・S3 への出力間隔は FIFTEEN_MINUTES / ONE_HOUR / SIX_HOURS から選べる。新規の検出結果はすぐ出る。 | コストは変わらない(要確認) |
 | 8 | 運用 | 対応フロー | 検出 → 内容の確認 → 影響の判断 → 対処 → 記録 | 担当が検出結果を確認し、誤検知か実害かを判断する。実害なら該当リソースを隔離(SG の変更・インスタンスの停止・キーの失効など)する。隔離や変更は IaC の変更として PR → CI → 承認で行うのが基本だが、緊急時は手動対処を許し、後で IaC に反映する。 | 02 の変更フローと同じ考え方 |
 | 9 | 運用 | 抑制ルール | 誤検知は抑制ルールで自動アーカイブする | 既知の運用(例: 運用端末 192.168.100.0/24 からの SSH、社内のスキャナー)は、条件を絞った抑制ルールで自動アーカイブする。抑制ルールは検出結果を見えなくするため、条件を最小限にし、作成者・理由・見直し日を記録する。 | 抑制の入れすぎは検知漏れの元 |
-| 10 | 運用 | 信頼 IP・脅威 IP リスト | 必要に応じて IP リストを使う | 信頼 IP リスト(通信を検出対象から外す)は自社の固定 IP のみ。脅威 IP リストは独自の悪性 IP を追加する。いずれも S3 上のファイルで管理する。 | リストの更新は変更管理の対象 |
+| 10 | 運用 | 信頼 IP・脅威 IP リスト | 必要に応じて IP リストを使う | 信頼 IP リスト(その IP を検出の対象から外す)は自社の固定 IP のみ。リージョンごとに 1 つ(増やせない)・最大 2,000 件・IPv4。脅威 IP リストは独自の悪性 IP を追加する。リージョンごとに 6 つ(増やせない)・1 つあたり最大 25 万件。信頼と脅威の両方にあれば信頼が優先される。いずれも S3 上のファイルで管理し、Active にしてから使われる(反映に最大 5 分)。ドメイン名・プライベート IP・IPv6 を信頼リストに入れても検出は止まらない。 | リストの更新は変更管理の対象。ファイルサイズの上限は未確認 |
 | 11 | 料金 | 料金の考え方 | 分析するログの量で課金される | 基本の検出は、VPC フローログ・DNS ログの分析量(GB 単位の段階料金)と CloudTrail イベント数に応じて課金される。保護プランごとに別料金。初めて有効化するアカウントには 30 日の無料トライアル(基本の検出・S3・EKS 保護が対象。Malware Protection for S3 は対象外)がある。ログの量は NAT・ALB の通信量に比例するため、導入前に Cost Explorer で見積もる。 | 単価は公式の料金ページで確認(2020 年の価格改定の例: 米国東部で最初の 500GB が $1.00/GB) |
 | 12 | 連携 | 他サービスとの関係 | 検知系は役割で分ける | Security Hub: 検出結果の集約。Detective: 検出結果の調査。Inspector: 脆弱性スキャン。Macie: S3 の機密データ検出。Firewall Manager: 複数アカウントの一元管理。いずれも GuardDuty の代替ではない。本書は GuardDuty のみを対象とし、他は別途検討する。 | 07 の『セキュリティサービス一覧』と同じ整理 |
 | 13 | 連携 | Network Firewall・WAF との関係 | 予防のログと検知を突き合わせる | NFW の ALERT・FLOW ログと GuardDuty の検出結果(例: 不審な外部 IP への通信)を、時刻と IP で突き合わせて調べる。GuardDuty はブロックしないので、悪性 IP が確定したら NFW のルール(drop)や WAF の IP ルールとして IaC で追加する。 | 検知 → 予防への反映は人が判断 |
@@ -35,6 +35,8 @@
 | 15 | 構成管理 | Terraform | Terraform で管理する | ../terraform/ に detector・保護プラン・S3 エクスポート・EventBridge ルール・SNS を定義。値は『パラメータシート』と一致させる。 | validate・オフライン plan 確認済み |
 | 16 | 複数アカウント | 将来の拡張 | 複数アカウントになったら委任管理者で集約する | AWS Organizations で委任管理者アカウントを決め、メンバーアカウントの検出結果を集約する。検出結果のエクスポートは委任管理者から、ログ用アカウントの S3 へ集める構成が考えられる。 | 本構成は単一アカウント想定 |
 | 17 | 検知 | Extended Threat Detection | 攻撃の連なり(Attack Sequence)の検出結果を最優先で扱う | 複数のサービス・データソースにまたがる不審な動きを関連づけ、攻撃の連なりとして 1 つの検出結果(重大度 Critical)にまとめる機能。すべての GuardDuty アカウントで有効で、追加料金は無い。検出の網羅性は、有効にした保護プランの範囲による(S3・EC2 マルウェアなどを有効にするほど広がる)。EC2・ECS 向けの検出(AttackSequence:EC2/CompromisedInstanceGroup など)は 2025-12 に追加された。Critical は通知の対象(『通知する重大度 7 以上』に含まれる)とし、受けたら最優先で対応する。 | AWS の発表・ドキュメント(2024-12、2025-12)。対象範囲・検出名は公式で要確認 |
+| 18 | 試験 | 検出結果のテスト | サンプル検出結果と、専用アカウントでの検出テストを使い分ける | 動作確認(通知・保存・抑制)にはサンプル検出結果(create-sample-findings)を使う。本物に近い検出を試すときは、公式の『専用アカウントでの検出結果のテスト』のスクリプト(100 件超の検出結果を生成)や GitHub の awslabs/amazon-guardduty-tester(CDK で構築)を、本番と別の専用アカウントで使う。テストは自社の環境で、事前に関係者の承認を得て行う。 | AWS GuardDuty Docs、AWS Security Blog(Testing and evaluating GuardDuty detections) |
+| 19 | 自動対応 | 自動対応の範囲 | 通知・情報の補強は自動、遮断・隔離は人が承認する | 検出結果 → EventBridge → Lambda・Step Functions で、通知・チケット作成・情報の補強は自動にしてよい。遮断・隔離は、影響の小さい決まった型だけ自動にし、本番の通信を止めうるものは人が承認する。GuardDuty 自体は遮断しない。参考: GitHub の aws-samples/amazon-guardduty-automated-response-sample。 | AWS Well-Architected SEC04-BP03、AWS GuardDuty Docs(EventBridge) |
 
 ## 保護プランの採否
 
@@ -60,6 +62,43 @@
 | 認証情報の持ち出し | UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS | EC2 のロールの一時認証情報が AWS の外で使われた | ロールのセッション失効、CloudTrail の確認 |
 | S3 の公開・設定変更 | Policy:S3/BucketBlockPublicAccessDisabled など | ログ保存用 S3 が公開されていないか | バケット設定の確認・IaC との差分確認 |
 | オンプレ側の不審な通信 | (VPC フローログに出る範囲で検出) | DX 経由の通信は VGW・NFW を通る。DX 上の通信も VPC のフローログに出る範囲で分析される | NFW の FLOW と突き合わせる |
+
+## 検知・予防サービスの比較(GuardDuty / Inspector / Macie / WAF / Network Firewall)
+
+| 項目 | GuardDuty | Inspector | Macie | AWS WAF | Network Firewall |
+|---|---|---|---|---|---|
+| 役割 | 脅威の検知 | 脆弱性の検出 | 機密データの検出 | L7の予防(遮断) | VPCの出入りの予防(遮断) |
+| 見るもの | CloudTrail・VPCフローログ・DNSログなどの挙動 | EC2・ECRイメージ・Lambdaの脆弱性(CVE)とネットワーク露出 | S3内の機密データ | HTTP/HTTPSリクエスト | IP・ポート・ドメイン・IPS |
+| 動作 | 検出結果を出す(ブロックしない) | 検出結果を出す | 検出結果を出す | 許可・ブロック・カウント・CAPTCHA・Challenge | 許可・破棄・アラート |
+| 適用単位 | アカウント・リージョン | アカウント・リージョン | アカウント・リージョン | ALB・CloudFrontなどに関連付け | VPC(ルーティング経由) |
+| エージェント | 不要(Runtime Monitoringのみ必要) | EC2はSSMエージェントなど(要確認) | 不要 | 不要 | 不要 |
+| 通知・連携 | EventBridge・S3・Security Hub | EventBridge・Security Hub | EventBridge・Security Hub | CloudWatch・ログ | CloudWatch Logs・S3・Firehose |
+| 本構成での採否 | 採用(本書) | 本書の対象外 | 本書の対象外 | 採用(07) | 採用(02) |
+
+## 試験で問われやすい観点と、本設計での反映状況
+
+| No. | 観点 | 内容 | 本設計での反映箇所 | 状態 | 根拠の種類 |
+|---|---|---|---|---|---|
+| 1 | GuardDutyの役割 | 脅威検知サービス。検出するだけで、ブロックはしない。遮断はWAF・NFW・SG、または自動対応で行う | 方式設計 No.1 | 反映済み | AWS GuardDuty Docs、AWS SCS対策資料 |
+| 2 | データソース | CloudTrail・VPCフローログ・DNSログ。利用者がログを有効にしておく必要はない | 方式設計 No.3 | 反映済み | AWS GuardDuty Docs |
+| 3 | 保護プラン | S3・EKS・Runtime・Malware・RDS・Lambda。初回はランタイム監視以外が自動で有効 | 方式設計 No.4 / 保護プラン | 反映済み | AWS GuardDuty Docs、AWS Security Blog |
+| 4 | 通知と自動対応 | 検出結果はEventBridgeへ。ルールでSNS・Lambdaへ振り分け、自動対応を組む | 方式設計 No.6, 19 | 反映済み | AWS GuardDuty Docs、AWS Well-Architected |
+| 5 | 検出結果の保存 | GuardDuty内で一定期間保持。長期保存はS3へエクスポート(KMSで暗号化、宛先は事前に作成) | 方式設計 No.5 | 反映済み(保持期間は要確認) | AWS GuardDuty Docs |
+| 6 | 抑制ルール・IPリスト | 誤検知は抑制ルールでアーカイブ。信頼IP(1つ)・脅威IP(6つ)のリスト | 方式設計 No.9, 10 | 反映済み | AWS GuardDuty Docs、AWS Knowledge Center |
+| 7 | 複数アカウント | Organizationsの委任管理者で集約 | 方式設計 No.16 | 記載のみ(単一アカウント想定) | AWS GuardDuty Docs |
+| 8 | 他サービスとの違い | Inspector(脆弱性)、Macie(機密データ)、Detective(調査)、Security Hub(集約)、Firewall Manager(一元管理) | 方式設計 No.12 / セキュリティ機能比較 | 反映済み | AWS SCS対策資料 |
+| 9 | Extended Threat Detection | 攻撃の連なりをCriticalで検出。全アカウントで有効、追加料金なし | 方式設計 No.17 | 反映済み | AWS GuardDuty Docs、AWS What's New |
+| 10 | 料金 | ログ量と保護プランで課金。30日の無料トライアル。自分のログのフィルタでは減らない | 方式設計 No.11 | 反映済み(単価は要確認) | AWS GuardDuty Docs |
+| 11 | 検出結果のテスト | サンプル検出結果、専用アカウントでのテストスクリプト | 方式設計 No.18 / 試験項目 | 反映済み | AWS GuardDuty Docs |
+| 12 | 権限の分離 | 設定変更と参照の権限を分ける。AIには参照系のみ | 方式設計 No.14 | 反映済み | 02・07と同じ方針 |
+
+## GitHub上の参考リポジトリ(GuardDuty関連)
+
+| No. | リポジトリ | 概要 | 用途・注意 |
+|---|---|---|---|
+| 1 | https://github.com/awslabs/amazon-guardduty-tester | GuardDutyの検出結果を生成して評価するためのテスト環境(CDKで構築)。Apache-2.0 | 検出のテスト。必ず本番と別の専用アカウントで使う。更新状況は要確認 |
+| 2 | https://github.com/aws-samples/amazon-guardduty-automated-response-sample | GuardDutyの検出結果に対する自動対応のサンプル | 自動対応の設計の参考。導入前に展開内容と権限を確認する |
+| 注 | 共通の注意 | 検索結果で確認できたもののみ。同名の個人のフォークがあるが、保守状況は未確認。『hands-on workshop』のリポジトリは確認できなかった | 利用前にライセンスとコードを確認する |
 
 ## パラメータシート:Detector・保護プラン
 
