@@ -2,6 +2,8 @@
 
 **日本語** | [English](README.en.md)
 
+スライド版(17 枚): `docs/Terraform投入手順.pptx` / `.pdf`(生成: `tools/make_deck.js`。pptxgenjs と pptx スキルが必要。`PPTX_SKILL` で場所を指定)
+
 `07_AWS_WAFとKiro調査/terraform`(VPC・Network Firewall・ルート・SG・DX・WAF)と `09_GuardDuty資料/terraform`(GuardDuty・通知)を AWS に投入する手順です。
 
 > **現在の確認範囲**: Terraform 1.9.8 + AWS provider 5.82.2 で `fmt` / `validate` と、ダミー認証情報でのオフライン `plan`(07 = 83 リソース、09 = 15 リソース)まで。**本物の AWS には一度も適用していません。** 最初は必ず**検証用の AWS アカウント**で試し、`plan` の内容を読んでから `apply` してください。

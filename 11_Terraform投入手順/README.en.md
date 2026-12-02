@@ -2,6 +2,8 @@
 
 [日本語](README.md) | **English**
 
+Slide version (17 slides, Japanese): `docs/Terraform投入手順.pptx` / `.pdf` (built by `tools/make_deck.js`; needs pptxgenjs and the pptx skill, point `PPTX_SKILL` at it)
+
 Steps to deploy `07_AWS_WAFとKiro調査/terraform` (VPC, Network Firewall, routes, SG, DX, WAF) and `09_GuardDuty資料/terraform` (GuardDuty, notifications) to AWS.
 
 > **What has been verified**: Terraform 1.9.8 + AWS provider 5.82.2, `fmt` / `validate`, and an offline `plan` with dummy credentials (07 = 83 resources, 09 = 15 resources). **It has never been applied to real AWS.** Start in a **sandbox AWS account**, read the `plan`, then `apply`.
