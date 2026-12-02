@@ -1,0 +1,73 @@
+# GitHub Actions のサンプル(有効化していない)。使うときは .github/workflows/terraform.yml に置き、値を直す。
+# - PR: fmt / validate / plan(plan 用の読み取りロール)
+# - main へのマージ: 保護された Environment の承認後に apply(apply 用の別ロール)
+# AWS には OIDC で一時的な権限を取得する(長期のアクセスキーは使わない)。
+name: terraform
+on:
+  pull_request:
+    paths: ["07_AWS_WAFとKiro調査/terraform/**", "09_GuardDuty資料/terraform/**"]
+  push:
+    branches: [main]
+    paths: ["07_AWS_WAFとKiro調査/terraform/**", "09_GuardDuty資料/terraform/**"]
+
+permissions:
+  id-token: write      # OIDC
+  contents: read
+  pull-requests: write # plan の要約をコメントする場合
+
+env:
+  AWS_REGION: ap-northeast-1
+  TF_VERSION: "1.9.8"
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: ["09_GuardDuty資料/terraform", "07_AWS_WAFとKiro調査/terraform"]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::111122223333:role/shop-prd-terraform-plan   # 要置換(読み取り + state の読み書きだけ)
+          aws-region: ${{ env.AWS_REGION }}
+      - run: terraform init -backend-config=backend.hcl -input=false   # backend.hcl は CI で生成する(リポジトリには置かない。例: Variables から書き出す)
+      - run: terraform fmt -check -recursive
+      - run: terraform validate
+      - run: terraform plan -input=false -out=tfplan
+      - run: terraform show -no-color tfplan > plan.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan-${{ strategy.job-index }}
+          path: ${{ matrix.dir }}/plan.txt
+
+  apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production          # Environment の「必須レビュー担当者」で人の承認を挟む
+    strategy:
+      max-parallel: 1                # 09 → 07 の順に 1 つずつ
+      matrix:
+        dir: ["09_GuardDuty資料/terraform", "07_AWS_WAFとKiro調査/terraform"]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::111122223333:role/shop-prd-terraform-apply  # 要置換(apply 用。plan 用とは別のロール)
+          aws-region: ${{ env.AWS_REGION }}
+      - run: terraform init -backend-config=backend.hcl -input=false   # backend.hcl は CI で生成する(リポジトリには置かない。例: Variables から書き出す)
+      - run: terraform plan -input=false -out=tfplan
+      - run: terraform apply -input=false tfplan

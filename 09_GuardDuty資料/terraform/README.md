@@ -10,6 +10,10 @@ Terraform 1.9.8 + AWS provider 5.82.2 で `validate` 成功、ダミー認証情
 | guardduty.tf | Detector、保護プラン(feature)、S3 エクスポート、重大度の高い検出結果 → EventBridge(入力トランスフォーマーで 1 行の文面に整形)→ SNS |
 | outputs.tf | 出力値 |
 
+## 投入方法
+
+順番・事前準備・CI/CD・確認・切り戻しは `11_Terraform投入手順/` を参照。
+
 ## 事前準備・注意
 
 - エクスポート先の S3 バケットと KMS キーは既存のものを使う(`findings_bucket_arn`、`findings_kms_key_arn`)。GuardDuty が書き込める・使えるポリシーを付けておくこと。

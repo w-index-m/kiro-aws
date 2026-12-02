@@ -1,0 +1,6 @@
+# terraform init -backend-config=backend.hcl 用の例。backend.hcl にコピーして値を直す(コミットしない)。
+bucket         = "shop-tfstate-bucket"           # 要置換
+key            = "07-network/terraform.tfstate"  # 09 は 09-guardduty/terraform.tfstate
+region         = "ap-northeast-1"
+dynamodb_table = "shop-tfstate-lock"             # Terraform 1.10 以降は use_lockfile = true も使える(要確認)
+encrypt        = true

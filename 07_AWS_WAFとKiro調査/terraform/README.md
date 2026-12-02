@@ -15,6 +15,10 @@
 | waf.tf | WAF の Web ACL(マネージド 4 + 回数制限)、ログ(CloudWatch Logs)、ALB への関連付け(任意)、CloudWatch アラーム 3 つ(Block の急増・回数制限・SQLi。通知先は SNS) |
 | outputs.tf | 出力値 |
 
+## 投入方法
+
+順番・事前準備・CI/CD・確認・切り戻しは `11_Terraform投入手順/` を参照。
+
 ## 使い方
 
 ```bash
