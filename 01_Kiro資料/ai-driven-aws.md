@@ -408,7 +408,7 @@ AWS のコンソールに「Terraform の入力画面」は無い。Terraform �
 
 **A. CloudShell を開く手順**: ① 検証用アカウントにサインイン(SSO のアクセスポータル、またはサインイン画面) → ② 右上のリージョンを「アジアパシフィック(東京)ap-northeast-1」に → ③ 上部のターミナルの形のアイコン(CloudShell)をクリック(検索で「CloudShell」でもよい) → ④ プロンプトが出るまで待つ → ⑤ `aws sts get-caller-identity` で意図したアカウント・ロールか確認。
 **CloudShell に Terraform を入れる**(初回だけ。最初から入っていない): `curl` で HashiCorp の zip を取り、`~/bin` に展開して PATH を通し、`git clone` したあと、`terraform.tfvars` の「要置換」の値を直す。保存領域は小さく、一定時間操作が無いとセッションが切れる(上限は要確認)。本番の継続運用には向かない。
-**B. 手元の PC**(IAM ユーザーの場合): AWS CLI v2 と Terraform を入れる → コンソールの「IAM → ユーザー → 自分のユーザー → セキュリティ認証情報 → アクセスキーを作成」(用途は CLI。シークレットは作成時にしか見られない)→ `aws configure --profile shop-prd-sandbox`(アクセスキー ID・シークレット・リージョン `ap-northeast-1`・出力 `json`)→ `export AWS_PROFILE=shop-prd-sandbox` → `aws sts get-caller-identity` → `git clone` して対象のディレクトリ(09 → 07)へ。**アクセスキーは長期の鍵**: 最小権限・MFA・チャットやリポジトリに貼らない・検証後は無効化して削除。MFA が必須のアカウントでは `aws sts get-session-token --serial-number <MFA の ARN> --token-code <6 桁>` で一時的な認証情報を取る。SSO(IAM Identity Center)が使えるなら、そのほうが安全(`aws configure sso` → `aws sso login`)。
+**B. 手元の PC**(IAM ユーザーの場合): AWS CLI v2 と Terraform を入れる → コンソールの「IAM → ユーザー → 自分のユーザー → セキュリティ認証情報 → アクセスキーを作成」(用途は CLI。シークレットは作成時にしか見られない)→ `aws configure --profile shop-prd-sandbox`(アクセスキー ID・シークレット・リージョン `ap-northeast-1`・出力 `json`)→ `export AWS_PROFILE=shop-prd-sandbox` → `aws sts get-caller-identity` → `git clone` して対象のディレクトリ(09 → 07)へ。**アクセスキーは長期の鍵**: 最小権限・チャットやリポジトリに貼らない・検証後は無効化して削除。MFA は必須ではないが、可能なら有効にする。SSO(IAM Identity Center)が使えるなら、そのほうが安全(`aws configure sso` → `aws sso login`)。
 
 画面の名称・アイコンの位置は更新される。**CloudShell の仕様(使えるリージョン・保存領域・セッションの長さ)は、実際には確認していない。** 画面キャプチャ(キー本体が出る画面は撮らない。アカウント ID・メール・ユーザー名は塗りつぶす)は、資料の 34・36 枚目の枠に差し込む予定。
 

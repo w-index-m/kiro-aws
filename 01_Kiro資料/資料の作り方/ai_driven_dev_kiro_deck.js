@@ -893,9 +893,9 @@ txt(s, [
   { text: '⑤「アクセスキーを作成」の用途の選択画面', options: { bullet: true, breakLine: true } },
   { text: '⑥ aws sts get-caller-identity の実行結果', options: { bullet: true } },
 ], { x: 5.85, y: 1.5, w: 3.5, h: 1.4, fontSize: 9.5, paraSpaceAfter: 4 });
-txt(s, 'キー本体(ID・シークレット)が出る画面は撮らない。アカウント ID・メール・ユーザー名は塗りつぶす。アクセスキーは長期の鍵: 最小権限・MFA・チャットやリポジトリに貼らない・検証後は無効化して削除', { x: 5.85, y: 3.2, w: 3.5, h: 1.6, fontSize: 9, italic: true, color: C.accent3 });
+txt(s, 'キー本体(ID・シークレット)が出る画面は撮らない。アカウント ID・メール・ユーザー名は塗りつぶす。アクセスキーは長期の鍵: 最小権限・チャットやリポジトリに貼らない・検証後は無効化して削除(MFA は必須ではないが、可能なら有効に)', { x: 5.85, y: 3.2, w: 3.5, h: 1.6, fontSize: 9, italic: true, color: C.accent3 });
 txt(s, '本番では C(CI/CD)に移す。手元からの apply は最初の 1 回だけ', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
-s.addNotes('B の手元の PC からの手順です。AWS CLI のバージョン 2 と Terraform を PC に入れます。IAM ユーザーでは、AWS コンソールの IAM のユーザー画面の、セキュリティ認証情報のタブから、アクセスキーを作成します。用途はコマンドラインインターフェイスです。シークレットは作成時にしか見られません。PC では aws configure に、プロファイル名を付けて、アクセスキー ID、シークレット、リージョンの ap-northeast-1、出力の json を入力します。AWS_PROFILE を設定して、aws sts get-caller-identity で確認します。そのあと、リポジトリを git clone して、09、07 の順に移り、terraform.tfvars を直します。キー本体が出る画面は撮らず、アカウント ID やメールアドレスやユーザー名は塗りつぶします。アクセスキーは長期の鍵なので、最小権限、MFA、チャットやリポジトリに貼らないこと、検証が終わったら無効化して削除することを守ります。SSO が使えるなら、SSO のほうが安全です。本番では C の CI/CD に移して、手元からの apply は最初の 1 回だけにします。');
+s.addNotes('B の手元の PC からの手順です。AWS CLI のバージョン 2 と Terraform を PC に入れます。IAM ユーザーでは、AWS コンソールの IAM のユーザー画面の、セキュリティ認証情報のタブから、アクセスキーを作成します。用途はコマンドラインインターフェイスです。シークレットは作成時にしか見られません。PC では aws configure に、プロファイル名を付けて、アクセスキー ID、シークレット、リージョンの ap-northeast-1、出力の json を入力します。AWS_PROFILE を設定して、aws sts get-caller-identity で確認します。そのあと、リポジトリを git clone して、09、07 の順に移り、terraform.tfvars を直します。キー本体が出る画面は撮らず、アカウント ID やメールアドレスやユーザー名は塗りつぶします。アクセスキーは長期の鍵なので、最小権限で使い、チャットやリポジトリに貼らず、検証が終わったら無効化して削除します。MFA は必須ではありませんが、可能なら有効にします。SSO が使えるなら、SSO のほうが安全です。本番では C の CI/CD に移して、手元からの apply は最初の 1 回だけにします。');
 
 // ── Terraform の使い方 ──
 pres.addSection({ title: 'Terraform の使い方' });
@@ -1005,7 +1005,7 @@ txt(s, [
 card(s, 5.15, 2.8, 4.35, 2.1, 'tf caution card');
 txt(s, '先に用意するもの', { x: 5.35, y: 2.9, w: 4, h: 0.3, fontSize: 13, bold: true, color: C.accent3 });
 txt(s, [
-  { text: '検証用の AWS アカウントと、IAM ユーザーのアクセスキー(最小権限・MFA)', options: { bullet: true, breakLine: true } },
+  { text: '検証用の AWS アカウントと、IAM ユーザーのアクセスキー(最小権限)', options: { bullet: true, breakLine: true } },
   { text: 'フローログ・NFW ログ・GuardDuty 結果の S3 と KMS(既存)', options: { bullet: true, breakLine: true } },
   { text: 'DX の専用接続(未開通なら dx_vifs を空にして先へ)', options: { bullet: true, breakLine: true } },
   { text: 'BGP 認証キーは環境変数で渡し、tfvars に書かない', options: { bullet: true } },

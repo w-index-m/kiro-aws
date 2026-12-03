@@ -161,7 +161,7 @@ pres.addSection({ title: "事前準備" });
 {
   const s = content("事前準備:人がやること", "事前準備");
   tbl(s, ["項目", "内容", "使う変数"], [
-    ["AWSアカウント・認証", "検証用アカウントから。IAMユーザーのアクセスキー(最小権限・MFA・検証後は削除)", "AWS_PROFILE"],
+    ["AWSアカウント・認証", "検証用アカウントから。IAMユーザーのアクセスキー(最小権限・検証後は削除。MFAは必須ではない)", "AWS_PROFILE"],
     ["stateの置き場", "S3(バージョニング・暗号化)+DynamoDBのロック", "backend.hcl"],
     ["フローログのS3", "既存。保存1年。ログ配信を許可", "flow_log_bucket_arn"],
     ["NFWログのS3", "既存(ALERT・FLOW)", "nfw_log_bucket_name"],
@@ -175,8 +175,8 @@ pres.addSection({ title: "事前準備" });
 {
   const s = content("認証:IAMユーザーのアクセスキー", "事前準備");
   tcard(s, 0.6, 1.5, 6.6, 3.2, "Card auth", "コマンド", "aws configure --profile shop-prd-sandbox(初回)\nexport AWS_PROFILE=shop-prd-sandbox\naws sts get-caller-identity\n(意図したアカウント・ユーザーか必ず確認する)", { tsize: 20, bsize: 17 });
-  tcard(s, 7.4, 1.5, 5.33, 3.2, "Card perm", "権限の考え方", "最初の投入だけ強めの権限。運用はplan用(読み取り+stateの読み書き)とapply用でロールを分ける。MFAが必須ならaws sts get-session-tokenで一時的な認証情報を取る。", { tsize: 20, bsize: 17 });
-  banner(s, "アクセスキーは長期の鍵: 最小権限・MFA・チャットやリポジトリに貼らない・検証後は無効化して削除。SSOが使えるならSSOのほうが安全。", 5.0, 1.0, "Auth note");
+  tcard(s, 7.4, 1.5, 5.33, 3.2, "Card perm", "権限の考え方", "最初の投入だけ強めの権限。運用はplan用(読み取り+stateの読み書き)とapply用でロールを分ける。", { tsize: 20, bsize: 17 });
+  banner(s, "アクセスキーは長期の鍵: 最小権限・(可能ならMFA)・チャットやリポジトリに貼らない・検証後は無効化して削除。SSOが使えるならSSOのほうが安全。", 5.0, 1.0, "Auth note");
 }
 
 // ================================================================ 手元から投入
