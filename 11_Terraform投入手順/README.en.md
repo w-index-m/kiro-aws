@@ -29,7 +29,7 @@ Steps to deploy `07_AWS_WAFとKiro調査/terraform` (VPC, Network Firewall, rout
 
 | Item | Details | Variable |
 |---|---|---|
-| AWS account and auth | Start with a **sandbox account**. Use temporary SSO (IAM Identity Center) credentials, not long-lived access keys | `AWS_PROFILE` |
+| AWS account and auth | Start with a **sandbox account**. An **IAM user access key** (least privilege, MFA recommended; the secret is shown only at creation; disable and delete it after testing). SSO (IAM Identity Center) is safer if available | `AWS_PROFILE` |
 | Permissions | Minimal IAM permissions for what is created. Strong for the first deployment only; later split a read-only plan role from an apply role | — |
 | State location | S3 bucket (versioning, encryption) + DynamoDB lock table (Terraform 1.9.x). From 1.10 an S3 lock file can be used (to be confirmed) | `backend.hcl` |
 | S3 for VPC flow logs | Existing bucket, 1-year lifecycle, a bucket policy allowing log delivery | 07: `flow_log_bucket_arn` |
@@ -44,10 +44,12 @@ Steps to deploy `07_AWS_WAFとKiro調査/terraform` (VPC, Network Firewall, rout
 ## 3. Deploying from your machine (first time, sandbox account)
 
 ```bash
-# Auth (SSO)
+# Auth (IAM user access key; first time only)
+aws configure --profile shop-prd-sandbox     # access key ID, secret, region (ap-northeast-1), output (json)
 export AWS_PROFILE=shop-prd-sandbox
-aws sso login
-aws sts get-caller-identity     # always confirm it is the intended account
+aws sts get-caller-identity     # always confirm it is the intended account and user
+# (If MFA is required: aws sts get-session-token --serial-number <MFA ARN> --token-code <6 digits> returns temporary credentials)
+# (If SSO is available: aws configure sso → aws sso login --profile ...)
 ```
 
 ### 3-1. 09 GuardDuty & notifications

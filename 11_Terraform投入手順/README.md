@@ -29,7 +29,7 @@
 
 | 項目 | 内容 | 使う変数 |
 |---|---|---|
-| AWS アカウント・認証 | **検証用アカウント**から。SSO(IAM Identity Center)の一時的な認証情報を使う。長期のアクセスキーは使わない | `AWS_PROFILE` |
+| AWS アカウント・認証 | **検証用アカウント**から。**IAM ユーザーのアクセスキー**(最小権限・MFA 推奨。シークレットは作成時にしか見られない。検証後は無効化して削除)。SSO(IAM Identity Center)が使えるなら SSO のほうが安全 | `AWS_PROFILE` |
 | 権限 | 作るリソースに足りる IAM 権限(最小限)。最初の投入だけ強め、運用は plan 用(読み取り)と apply 用に分ける | — |
 | state の置き場 | S3 バケット(バージョニング・暗号化)+ ロック用 DynamoDB(Terraform 1.9.x)。1.10 以降は S3 のロックファイルも使える(要確認) | `backend.hcl` |
 | VPC フローログの S3 | 既存バケット。保存 1 年のライフサイクル。ログ配信を許可するバケットポリシー | 07: `flow_log_bucket_arn` |
@@ -44,10 +44,12 @@
 ## 3. 手元から投入する手順(最初の 1 回・検証用アカウント)
 
 ```bash
-# 認証(SSO)
+# 認証(IAM ユーザーのアクセスキー。初回だけ)
+aws configure --profile shop-prd-sandbox     # アクセスキー ID・シークレット・リージョン(ap-northeast-1)・出力(json)
 export AWS_PROFILE=shop-prd-sandbox
-aws sso login
-aws sts get-caller-identity     # 意図したアカウントか必ず確認
+aws sts get-caller-identity     # 意図したアカウント・ユーザーか必ず確認
+# (MFA が必須のアカウントでは、aws sts get-session-token --serial-number <MFA の ARN> --token-code <6 桁> で一時的な認証情報を取る)
+# (SSO が使える場合: aws configure sso → aws sso login --profile ...)
 ```
 
 ### 3-1. 09 GuardDuty・通知

@@ -403,14 +403,14 @@ AWS のコンソールに「Terraform の入力画面」は無い。Terraform �
 | 場所 | 行き方 | 向く場面 |
 |---|---|---|
 | A. AWS CloudShell | コンソール上部のターミナルのアイコンから、ブラウザの中で端末が開く。認証はログイン中の権限がそのまま使われる | 最初の 1 回の検証。手元に何も入れたくないとき |
-| B. 手元の PC の端末 | AWS CLI と Terraform を PC に入れ、SSO(IAM Identity Center)でログインして実行する | 継続して使う。Kiro と同じ場所で作業できる |
+| B. 手元の PC の端末 | AWS CLI と Terraform を PC に入れ、IAM ユーザーのアクセスキー(SSO が使えるなら SSO)で認証して実行する | 継続して使う。Kiro と同じ場所で作業できる |
 | C. CI/CD(GitHub Actions など) | push するとパイプラインが plan・apply を実行する | 本番。人の承認を挟める |
 
 **A. CloudShell を開く手順**: ① 検証用アカウントにサインイン(SSO のアクセスポータル、またはサインイン画面) → ② 右上のリージョンを「アジアパシフィック(東京)ap-northeast-1」に → ③ 上部のターミナルの形のアイコン(CloudShell)をクリック(検索で「CloudShell」でもよい) → ④ プロンプトが出るまで待つ → ⑤ `aws sts get-caller-identity` で意図したアカウント・ロールか確認。
 **CloudShell に Terraform を入れる**(初回だけ。最初から入っていない): `curl` で HashiCorp の zip を取り、`~/bin` に展開して PATH を通し、`git clone` したあと、`terraform.tfvars` の「要置換」の値を直す。保存領域は小さく、一定時間操作が無いとセッションが切れる(上限は要確認)。本番の継続運用には向かない。
-**B. 手元の PC**: AWS CLI v2 と Terraform を入れる → `aws configure sso`(SSO の開始 URL・リージョン・アカウント・ロール・プロファイル名)→ `aws sso login --profile <名前>`(ブラウザで承認)→ `export AWS_PROFILE=<名前>` → `aws sts get-caller-identity` → `git clone` して対象のディレクトリ(09 → 07)へ。長期のアクセスキーは使わない。
+**B. 手元の PC**(IAM ユーザーの場合): AWS CLI v2 と Terraform を入れる → コンソールの「IAM → ユーザー → 自分のユーザー → セキュリティ認証情報 → アクセスキーを作成」(用途は CLI。シークレットは作成時にしか見られない)→ `aws configure --profile shop-prd-sandbox`(アクセスキー ID・シークレット・リージョン `ap-northeast-1`・出力 `json`)→ `export AWS_PROFILE=shop-prd-sandbox` → `aws sts get-caller-identity` → `git clone` して対象のディレクトリ(09 → 07)へ。**アクセスキーは長期の鍵**: 最小権限・MFA・チャットやリポジトリに貼らない・検証後は無効化して削除。MFA が必須のアカウントでは `aws sts get-session-token --serial-number <MFA の ARN> --token-code <6 桁>` で一時的な認証情報を取る。SSO(IAM Identity Center)が使えるなら、そのほうが安全(`aws configure sso` → `aws sso login`)。
 
-画面の名称・アイコンの位置は更新される。**CloudShell の仕様(使えるリージョン・保存領域・セッションの長さ)は、実際には確認していない。** 画面キャプチャ(アカウント ID・メール・アクセスキーは塗りつぶす)は、資料の 34・36 枚目の枠に差し込む予定。
+画面の名称・アイコンの位置は更新される。**CloudShell の仕様(使えるリージョン・保存領域・セッションの長さ)は、実際には確認していない。** 画面キャプチャ(キー本体が出る画面は撮らない。アカウント ID・メール・ユーザー名は塗りつぶす)は、資料の 34・36 枚目の枠に差し込む予定。
 
 ## Terraform の使い方(Kiro の資料 37〜40 枚目)
 
@@ -424,7 +424,7 @@ AWS のコンソールに「Terraform の入力画面」は無い。Terraform �
 Kiro が作った Terraform の投入の流れ。サンプル(`07_AWS_WAFとKiro調査/terraform`、`09_GuardDuty資料/terraform`)は validate とオフライン plan まで確認済みで、**本物の AWS には未適用**。
 
 - **順番**: 事前準備(人)→ 09 GuardDuty・通知 → 07 ネットワーク・WAF(09 の出力 `alerts_topic_arn` を渡す)→ ALB を作って WAF を関連付け → 確認。07 と 09 は別々の state。
-- **最初の 1 回(検証用アカウント)**: `aws sso login` → `terraform init` → `fmt -check` → `validate` → `plan -out=tfplan`(削除・作り直しを読む)→ `apply tfplan`。メール購読は確認メールの承認が要る。detector が既にあれば `terraform import`。Network Firewall・NAT・GuardDuty は時間課金。
+- **最初の 1 回(検証用アカウント)**: `aws configure --profile ...`(初回)→ `export AWS_PROFILE=...` → `terraform init` → `fmt -check` → `validate` → `plan -out=tfplan`(削除・作り直しを読む)→ `apply tfplan`。メール購読は確認メールの承認が要る。detector が既にあれば `terraform import`。Network Firewall・NAT・GuardDuty は時間課金。
 - **本番**: PR → CI(plan)→ 人の承認 → CI/CD(apply)。Kiro・開発者には plan 用ロール(読み取り + state)だけ、apply は別のロールで CI/CD だけが持つ。手元からの apply は最初の 1 回だけ。
 - **確認・切り戻し・片付け**: `get-detector`・サンプル検出結果・`describe-alarms`・`describe-firewall` などで確認。切り戻しは前のコミットに戻して plan → apply(作り直しは戻せないことがある)。検証用アカウントは `terraform destroy`(07 → 09 の順)、本番では destroy しない。
 

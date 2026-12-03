@@ -807,14 +807,14 @@ txt(s, 'Terraform は端末(コマンド)で動かすツール。AWS のコン�
 s.addTable([
   [{ text: '場所', options: KH }, { text: '行き方', options: KH }, { text: '向いている場面', options: KH }],
   [kn('A. AWS CloudShell'), { text: 'AWS コンソールの上部にあるターミナルのアイコンから、ブラウザの中で端末が開く。AWS への認証は、ログイン中の権限がそのまま使われる' }, { text: '最初の 1 回の検証。手元に何も入れたくないとき' }],
-  [kn('B. 手元の PC の端末'), { text: 'AWS CLI と Terraform を PC に入れ、SSO(IAM Identity Center)でログインして実行する' }, { text: '継続して使う。Kiro(エディタ・CLI)と同じ場所で作業できる' }],
+  [kn('B. 手元の PC の端末'), { text: 'AWS CLI と Terraform を PC に入れ、IAM ユーザーのアクセスキー(SSO が使えるなら SSO)で認証して実行する' }, { text: '継続して使う。Kiro(エディタ・CLI)と同じ場所で作業できる' }],
   [kn('C. CI/CD(GitHub Actions など)'), { text: 'リポジトリにコードを push すると、パイプラインが plan・apply を実行する' }, { text: '本番。人の承認を挟める(後のページ)' }],
 ], { x: 0.5, y: 1.5, w: 9.0, colW: [2.3, 4.4, 2.3], fontSize: 10, color: C.background2, fill: { color: C.text2 }, border: { type: 'solid', pt: 1, color: C.text1 }, rowH: [0.3, 0.7, 0.62, 0.55], valign: 'middle', objectName: 'tf where table' });
 card(s, 0.5, 3.8, 9.0, 1.05, 'tf where reco card');
 txt(s, 'おすすめ', { x: 0.7, y: 3.86, w: 3, h: 0.26, fontSize: 12, bold: true, color: C.accent5 });
 txt(s, '最初は A(CloudShell)か B で、検証用のアカウントに入れてみる。慣れて本番に入れるときは C。A と B は、どちらも最後は同じ terraform コマンドを打つ', { x: 0.7, y: 4.15, w: 8.6, h: 0.65, fontSize: 10 });
 txt(s, 'どの場所でも必要なもの: 入れてよいアカウントと、その権限、Terraform のコード(tf ファイル)と tfvars', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
-s.addNotes('Terraform は端末で動かすツールで、AWS のコンソールに Terraform の入力画面はありません。動かす場所は 3 つです。A は AWS CloudShell で、コンソールの上部のターミナルのアイコンから、ブラウザの中で端末が開きます。ログイン中の権限がそのまま使われるので、最初の 1 回の検証に向いています。B は手元の PC の端末で、AWS CLI と Terraform を入れて、SSO でログインして実行します。Kiro と同じ場所で作業できます。C は CI/CD で、本番向きです。最初は A か B で検証用のアカウントに入れてみて、本番では C にします。どの場所でも、入れてよいアカウントと権限、Terraform のコードと tfvars が必要です。');
+s.addNotes('Terraform は端末で動かすツールで、AWS のコンソールに Terraform の入力画面はありません。動かす場所は 3 つです。A は AWS CloudShell で、コンソールの上部のターミナルのアイコンから、ブラウザの中で端末が開きます。ログイン中の権限がそのまま使われるので、最初の 1 回の検証に向いています。B は手元の PC の端末で、AWS CLI と Terraform を入れて、IAM ユーザーのアクセスキー(SSO が使えれば SSO)で認証して実行します。Kiro と同じ場所で作業できます。C は CI/CD で、本番向きです。最初は A か B で検証用のアカウントに入れてみて、本番では C にします。どの場所でも、入れてよいアカウントと権限、Terraform のコードと tfvars が必要です。');
 
 // W2. CloudShell を開く
 s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform を動かす場所' });
@@ -872,12 +872,12 @@ s.addNotes('CloudShell に Terraform を入れて、コードを置く手順で�
 
 // W4. 手元の PC
 s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform を動かす場所' });
-s.addText('B. 手元の PC から(SSO でログイン)', { placeholder: 'title' });
+s.addText('B. 手元の PC から(IAM ユーザー)', { placeholder: 'title' });
 const pcSteps = [
   ['道具を入れる', 'AWS CLI(v2)と Terraform を PC に入れる。terraform version、aws --version で確認'],
-  ['SSO を設定する', 'aws configure sso で、SSO の開始 URL・リージョン・アカウント・ロールを選び、プロファイル名(例 shop-prd-sandbox)を付ける'],
-  ['ログインする', 'aws sso login --profile shop-prd-sandbox。ブラウザが開くので承認する'],
-  ['アカウントを確認', 'export AWS_PROFILE=shop-prd-sandbox のあと、aws sts get-caller-identity'],
+  ['アクセスキーを作る', 'AWS コンソール → IAM → ユーザー → 自分のユーザー →「セキュリティ認証情報」→「アクセスキーを作成」(用途は CLI)。シークレットは作成時にしか見られない'],
+  ['PC に設定する', 'aws configure --profile shop-prd-sandbox で、アクセスキー ID・シークレット・リージョン ap-northeast-1・出力 json を入力'],
+  ['アカウントを確認', 'export AWS_PROFILE=shop-prd-sandbox のあと、aws sts get-caller-identity。意図したアカウント・ユーザーか確認'],
   ['コードを取る', 'git clone して、対象のディレクトリ(09 → 07)に移り、terraform.tfvars を直す'],
 ];
 pcSteps.forEach(([h, b], i) => {
@@ -889,13 +889,13 @@ pcSteps.forEach(([h, b], i) => {
 card(s, 5.7, 1.05, 3.8, 3.85, 'pc capture card');
 txt(s, '画面キャプチャ(差し込み予定)', { x: 5.85, y: 1.15, w: 3.5, h: 0.28, fontSize: 11.5, bold: true, color: C.accent2 });
 txt(s, [
-  { text: '④ SSO のアクセスポータル(アカウント一覧)', options: { bullet: true, breakLine: true } },
-  { text: '⑤ アカウントを選んだ画面(ロール名・「Access keys」)', options: { bullet: true, breakLine: true } },
-  { text: '⑥ aws sso login のブラウザ承認画面', options: { bullet: true } },
+  { text: '④ IAM のユーザー画面(「セキュリティ認証情報」タブ)', options: { bullet: true, breakLine: true } },
+  { text: '⑤「アクセスキーを作成」の用途の選択画面', options: { bullet: true, breakLine: true } },
+  { text: '⑥ aws sts get-caller-identity の実行結果', options: { bullet: true } },
 ], { x: 5.85, y: 1.5, w: 3.5, h: 1.4, fontSize: 9.5, paraSpaceAfter: 4 });
-txt(s, 'アクセスキー・アカウント ID・メールは必ず塗りつぶす。長期のアクセスキーは使わず、SSO の一時的な認証にする', { x: 5.85, y: 3.7, w: 3.5, h: 1.0, fontSize: 9.5, italic: true, color: C.accent3 });
+txt(s, 'キー本体(ID・シークレット)が出る画面は撮らない。アカウント ID・メール・ユーザー名は塗りつぶす。アクセスキーは長期の鍵: 最小権限・MFA・チャットやリポジトリに貼らない・検証後は無効化して削除', { x: 5.85, y: 3.2, w: 3.5, h: 1.6, fontSize: 9, italic: true, color: C.accent3 });
 txt(s, '本番では C(CI/CD)に移す。手元からの apply は最初の 1 回だけ', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
-s.addNotes('B の手元の PC からの手順です。AWS CLI のバージョン 2 と Terraform を PC に入れます。aws configure sso で、SSO の開始 URL、リージョン、アカウント、ロールを選んで、プロファイル名を付けます。aws sso login でログインすると、ブラウザが開くので承認します。AWS_PROFILE を設定して、aws sts get-caller-identity で確認します。そのあと、リポジトリを git clone して、09、07 の順に移り、terraform.tfvars を直します。アクセスキーやアカウント ID やメールアドレスは、画面キャプチャでは必ず塗りつぶします。長期のアクセスキーは使わず、SSO の一時的な認証にします。本番では C の CI/CD に移して、手元からの apply は最初の 1 回だけにします。');
+s.addNotes('B の手元の PC からの手順です。AWS CLI のバージョン 2 と Terraform を PC に入れます。IAM ユーザーでは、AWS コンソールの IAM のユーザー画面の、セキュリティ認証情報のタブから、アクセスキーを作成します。用途はコマンドラインインターフェイスです。シークレットは作成時にしか見られません。PC では aws configure に、プロファイル名を付けて、アクセスキー ID、シークレット、リージョンの ap-northeast-1、出力の json を入力します。AWS_PROFILE を設定して、aws sts get-caller-identity で確認します。そのあと、リポジトリを git clone して、09、07 の順に移り、terraform.tfvars を直します。キー本体が出る画面は撮らず、アカウント ID やメールアドレスやユーザー名は塗りつぶします。アクセスキーは長期の鍵なので、最小権限、MFA、チャットやリポジトリに貼らないこと、検証が終わったら無効化して削除することを守ります。SSO が使えるなら、SSO のほうが安全です。本番では C の CI/CD に移して、手元からの apply は最初の 1 回だけにします。');
 
 // ── Terraform の使い方 ──
 pres.addSection({ title: 'Terraform の使い方' });
@@ -988,7 +988,7 @@ pres.addSection({ title: 'Terraform の投入' });
 s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の投入' });
 s.addText('Kiro が作った Terraform を AWS に入れるには', { placeholder: 'title' });
 txt(s, 'サンプルは validate とオフライン plan まで確認済み。本物の AWS には未適用', { x: 0.5, y: 0.98, w: 9, h: 0.3, fontSize: 11.5, color: C.accent1 });
-const tfFlow = ['事前準備(人)\nS3・KMS・DX 接続・SSO', '09 GuardDuty・通知\n(SNS トピックを作る)', '07 ネットワーク・WAF\n(09 の出力を渡す)', 'ALB を作って\nWAF を関連付け', '確認\ndescribe・通知'];
+const tfFlow = ['事前準備(人)\nS3・KMS・DX 接続・認証', '09 GuardDuty・通知\n(SNS トピックを作る)', '07 ネットワーク・WAF\n(09 の出力を渡す)', 'ALB を作って\nWAF を関連付け', '確認\ndescribe・通知'];
 tfFlow.forEach((t, i) => {
   const x = 0.5 + i * 1.82;
   card(s, x, 1.45, 1.72, 1.15, 'tf flow card ' + (i + 1));
@@ -1005,7 +1005,7 @@ txt(s, [
 card(s, 5.15, 2.8, 4.35, 2.1, 'tf caution card');
 txt(s, '先に用意するもの', { x: 5.35, y: 2.9, w: 4, h: 0.3, fontSize: 13, bold: true, color: C.accent3 });
 txt(s, [
-  { text: '検証用の AWS アカウントと、SSO の一時的な認証情報', options: { bullet: true, breakLine: true } },
+  { text: '検証用の AWS アカウントと、IAM ユーザーのアクセスキー(最小権限・MFA)', options: { bullet: true, breakLine: true } },
   { text: 'フローログ・NFW ログ・GuardDuty 結果の S3 と KMS(既存)', options: { bullet: true, breakLine: true } },
   { text: 'DX の専用接続(未開通なら dx_vifs を空にして先へ)', options: { bullet: true, breakLine: true } },
   { text: 'BGP 認証キーは環境変数で渡し、tfvars に書かない', options: { bullet: true } },
@@ -1018,7 +1018,8 @@ s.addText('投入: 手元から(最初の 1 回・検証用アカウント)', { 
 card(s, 0.5, 1.05, 5.3, 3.85, 'tf cmd card');
 txt(s, 'コマンドの流れ', { x: 0.7, y: 1.15, w: 5, h: 0.3, fontSize: 13, bold: true, color: C.accent5 });
 txt(s, [
-  { text: 'aws sso login / aws sts get-caller-identity', options: { breakLine: true } },
+  { text: 'export AWS_PROFILE=shop-prd-sandbox', options: { breakLine: true } },
+  { text: 'aws sts get-caller-identity', options: { breakLine: true } },
   { text: '(意図したアカウントか必ず確認)', options: { breakLine: true, color: C.accent6 } },
   { text: 'terraform init', options: { breakLine: true } },
   { text: 'terraform fmt -check -recursive', options: { breakLine: true } },
@@ -1037,7 +1038,7 @@ txt(s, [
   { text: 'state を S3 に置くなら暗号化・バージョニング。BGP キーなどが入りうる', options: { bullet: true } },
 ], { x: 6.25, y: 1.5, w: 3.1, h: 3.3, fontSize: 10, paraSpaceAfter: 5 });
 txt(s, 'plan が通ることと、apply が通ることは別。実際の apply はまだ確認していない', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
-s.addNotes('手元から投入する手順です。最初の 1 回だけ、検証用のアカウントで行います。SSO でログインして、意図したアカウントか確認し、init、fmt、validate、plan を出して、削除や作り直しが無いかを読んでから apply します。09 の出力の alerts_topic_arn を 07 に渡します。メール購読は確認メールの承認が要ります。detector が既にあれば import します。Network Firewall、NAT、GuardDuty は時間課金なので、検証が終わったら止めます。plan が通ることと apply が通ることは別で、実際の apply は確認していません。');
+s.addNotes('手元から投入する手順です。最初の 1 回だけ、検証用のアカウントで行います。IAM ユーザーのプロファイルで認証して、意図したアカウントか確認し、init、fmt、validate、plan を出して、削除や作り直しが無いかを読んでから apply します。09 の出力の alerts_topic_arn を 07 に渡します。メール購読は確認メールの承認が要ります。detector が既にあれば import します。Network Firewall、NAT、GuardDuty は時間課金なので、検証が終わったら止めます。plan が通ることと apply が通ることは別で、実際の apply は確認していません。');
 
 // T3. 本番
 s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の投入' });
