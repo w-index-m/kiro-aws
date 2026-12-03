@@ -396,6 +396,17 @@ Kiro に作らせるもの:
 LAN → 外の 22/tcp は、元の機器では許可、新しいルールでは WAN 側の ssh-deny(送信元 any)が先に当たって止まる(インタフェースの区別が消えたため)。
 IPCOM の構文は模擬で、本物の AWS には入れていない。
 
+## Terraform を AWS に入れるには(Kiro の資料 33〜36 枚目)
+
+Kiro が作った Terraform の投入の流れ。サンプル(`07_AWS_WAFとKiro調査/terraform`、`09_GuardDuty資料/terraform`)は validate とオフライン plan まで確認済みで、**本物の AWS には未適用**。
+
+- **順番**: 事前準備(人)→ 09 GuardDuty・通知 → 07 ネットワーク・WAF(09 の出力 `alerts_topic_arn` を渡す)→ ALB を作って WAF を関連付け → 確認。07 と 09 は別々の state。
+- **最初の 1 回(検証用アカウント)**: `aws sso login` → `terraform init` → `fmt -check` → `validate` → `plan -out=tfplan`(削除・作り直しを読む)→ `apply tfplan`。メール購読は確認メールの承認が要る。detector が既にあれば `terraform import`。Network Firewall・NAT・GuardDuty は時間課金。
+- **本番**: PR → CI(plan)→ 人の承認 → CI/CD(apply)。Kiro・開発者には plan 用ロール(読み取り + state)だけ、apply は別のロールで CI/CD だけが持つ。手元からの apply は最初の 1 回だけ。
+- **確認・切り戻し・片付け**: `get-detector`・サンプル検出結果・`describe-alarms`・`describe-firewall` などで確認。切り戻しは前のコミットに戻して plan → apply(作り直しは戻せないことがある)。検証用アカウントは `terraform destroy`(07 → 09 の順)、本番では destroy しない。
+
+詳細は `11_Terraform投入手順/`(手順書とスライド)を参照。
+
 ## Kiro 以外の AWS の AI 開発ツールとの違い
 
 | ツール | 何のための道具か | Kiro との違い |

@@ -798,6 +798,108 @@ phases.forEach(([h, tool, b, col], i) => {
 txt(s, 'どれでも同じ: 権限は最小限、本番は人の承認と CI/CD から。DX の物理と契約はどの AI もコードにできない', { x: 0.5, y: 4.88, w: 9, h: 0.28, fontSize: 10, color: C.accent6 });
 s.addNotes('VPC、Direct Connect、ALB、NLB の仕事に当てはめると、使い分けはこうなります。今の VMware 環境から移すなら、AWS Transform で構成の洗い出しやネットワーク設定の変換、移行の順番づけを行います。新しく作る部分は Kiro で要件と設計を作り、IaC を書いて plan まで進めます。日々の相談は AWS コンソールの Amazon Q Developer で、作った後の障害対応は AWS DevOps Agent が担います。会社独自の確認を AI にしたいときは Amazon Bedrock で自作します。どれを使っても、権限は最小限にして、本番は人の承認と CI/CD から反映する、という決まりは同じです。この資料ではこれらのツールを実際には動かしておらず、2026 年 11 月時点の公式情報で整理しています。');
 
+// ── Terraform の投入 ──
+pres.addSection({ title: 'Terraform の投入' });
+// T1. 順番
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の投入' });
+s.addText('Kiro が作った Terraform を AWS に入れるには', { placeholder: 'title' });
+txt(s, 'サンプルは validate とオフライン plan まで確認済み。本物の AWS には未適用', { x: 0.5, y: 0.98, w: 9, h: 0.3, fontSize: 11.5, color: C.accent1 });
+const tfFlow = ['事前準備(人)\nS3・KMS・DX 接続・SSO', '09 GuardDuty・通知\n(SNS トピックを作る)', '07 ネットワーク・WAF\n(09 の出力を渡す)', 'ALB を作って\nWAF を関連付け', '確認\ndescribe・通知'];
+tfFlow.forEach((t, i) => {
+  const x = 0.5 + i * 1.82;
+  card(s, x, 1.45, 1.72, 1.15, 'tf flow card ' + (i + 1));
+  hex(s, x + 0.08, 1.52, 0.32, i === 1 || i === 2 ? C.accent2 : C.accent1, String(i), 'tf flow hex ' + (i + 1));
+  txt(s, t, { x: x + 0.45, y: 1.5, w: 1.22, h: 1.05, fontSize: 8.5, valign: 'middle' });
+});
+card(s, 0.5, 2.8, 4.35, 2.1, 'tf why card');
+txt(s, 'なぜこの順か', { x: 0.7, y: 2.9, w: 4, h: 0.3, fontSize: 13, bold: true, color: C.accent5 });
+txt(s, [
+  { text: '09 で作る SNS トピックの出力を、07 の WAF アラームの通知先に渡すため', options: { bullet: true, breakLine: true } },
+  { text: '07 と 09 は別々の state(値は出力 → 変数で受け渡す)', options: { bullet: true, breakLine: true } },
+  { text: 'ALB は Terraform の対象外。作ったら alb_arn を入れて 07 をもう一度 plan → apply', options: { bullet: true } },
+], { x: 0.7, y: 3.25, w: 4.0, h: 1.6, fontSize: 10, paraSpaceAfter: 4 });
+card(s, 5.15, 2.8, 4.35, 2.1, 'tf caution card');
+txt(s, '先に用意するもの', { x: 5.35, y: 2.9, w: 4, h: 0.3, fontSize: 13, bold: true, color: C.accent3 });
+txt(s, [
+  { text: '検証用の AWS アカウントと、SSO の一時的な認証情報', options: { bullet: true, breakLine: true } },
+  { text: 'フローログ・NFW ログ・GuardDuty 結果の S3 と KMS(既存)', options: { bullet: true, breakLine: true } },
+  { text: 'DX の専用接続(未開通なら dx_vifs を空にして先へ)', options: { bullet: true, breakLine: true } },
+  { text: 'BGP 認証キーは環境変数で渡し、tfvars に書かない', options: { bullet: true } },
+], { x: 5.35, y: 3.25, w: 4.0, h: 1.6, fontSize: 10, paraSpaceAfter: 4 });
+s.addNotes('Kiro が作った Terraform を AWS に入れるときの流れです。順番は、事前準備、09 の GuardDuty と通知、07 のネットワークと WAF、ALB を作って WAF を関連付け、確認の順です。09 を先にするのは、SNS トピックの出力を 07 の WAF アラームの通知先に渡すためです。07 と 09 は別々の state なので、値は出力から変数へ手で受け渡します。サンプルは validate とオフラインの plan まで確認していて、本物の AWS には適用していません。最初は必ず検証用のアカウントで試します。詳しい手順は 11_Terraform投入手順 にあります。');
+
+// T2. 手元から
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の投入' });
+s.addText('投入: 手元から(最初の 1 回・検証用アカウント)', { placeholder: 'title' });
+card(s, 0.5, 1.05, 5.3, 3.85, 'tf cmd card');
+txt(s, 'コマンドの流れ', { x: 0.7, y: 1.15, w: 5, h: 0.3, fontSize: 13, bold: true, color: C.accent5 });
+txt(s, [
+  { text: 'aws sso login / aws sts get-caller-identity', options: { breakLine: true } },
+  { text: '(意図したアカウントか必ず確認)', options: { breakLine: true, color: C.accent6 } },
+  { text: 'terraform init', options: { breakLine: true } },
+  { text: 'terraform fmt -check -recursive', options: { breakLine: true } },
+  { text: 'terraform validate', options: { breakLine: true } },
+  { text: 'terraform plan -out=tfplan', options: { breakLine: true } },
+  { text: '→ 削除・作り直し(forces replacement)が無いか読む', options: { breakLine: true, color: C.accent2 } },
+  { text: 'terraform apply tfplan', options: { breakLine: true } },
+  { text: 'terraform output alerts_topic_arn  (09 → 07 へ)' },
+], { x: 0.7, y: 1.5, w: 5.0, h: 3.3, fontSize: 10.5, fontFace: 'Consolas', paraSpaceAfter: 3 });
+card(s, 6.05, 1.05, 3.45, 3.85, 'tf note card');
+txt(s, '気をつけること', { x: 6.25, y: 1.15, w: 3.1, h: 0.3, fontSize: 13, bold: true, color: C.accent3 });
+txt(s, [
+  { text: 'メール購読は確認メールの承認が要る', options: { bullet: true, breakLine: true } },
+  { text: '同じリージョンに GuardDuty の detector が既にあれば terraform import', options: { bullet: true, breakLine: true } },
+  { text: 'Network Firewall・NAT・GuardDuty は時間課金。検証後は止める', options: { bullet: true, breakLine: true } },
+  { text: 'state を S3 に置くなら暗号化・バージョニング。BGP キーなどが入りうる', options: { bullet: true } },
+], { x: 6.25, y: 1.5, w: 3.1, h: 3.3, fontSize: 10, paraSpaceAfter: 5 });
+txt(s, 'plan が通ることと、apply が通ることは別。実際の apply はまだ確認していない', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('手元から投入する手順です。最初の 1 回だけ、検証用のアカウントで行います。SSO でログインして、意図したアカウントか確認し、init、fmt、validate、plan を出して、削除や作り直しが無いかを読んでから apply します。09 の出力の alerts_topic_arn を 07 に渡します。メール購読は確認メールの承認が要ります。detector が既にあれば import します。Network Firewall、NAT、GuardDuty は時間課金なので、検証が終わったら止めます。plan が通ることと apply が通ることは別で、実際の apply は確認していません。');
+
+// T3. 本番
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の投入' });
+s.addText('本番: PR → CI → 承認 → CI/CD', { placeholder: 'title' });
+const tfCi = ['PR を出す(Kiro が plan まで)', 'CI が fmt・validate・plan', '人が plan の差分を読んで承認', 'CI/CD が保存した plan を apply', 'describe で確かめる'];
+tfCi.forEach((t, i) => {
+  const x = 0.5 + i * 1.82;
+  card(s, x, 1.1, 1.72, 0.95, 'tf ci card ' + (i + 1));
+  hex(s, x + 0.08, 1.17, 0.32, i === 2 ? C.accent2 : C.accent1, String(i + 1), 'tf ci hex ' + (i + 1));
+  txt(s, t, { x: x + 0.45, y: 1.15, w: 1.22, h: 0.85, fontSize: 8.5, valign: 'middle' });
+});
+s.addTable([
+  [{ text: '誰・何が', options: KH }, { text: '持たせる権限', options: KH }, { text: 'できること', options: KH }],
+  [kn('Kiro・開発者'), { text: 'plan 用ロール(読み取り + state の読み書き)' }, { text: 'Terraform を直し、plan を出し、PR にする。apply はできない' }],
+  [kn('CI(PR のとき)'), { text: 'plan 用ロール(OIDC の一時的な権限)' }, { text: 'fmt・validate・plan。差分の要約を PR に載せる' }],
+  [kn('CI/CD(マージ後)'), { text: 'apply 用ロール(別のロール)' }, { text: '保護された環境の承認後だけ apply。09 → 07 の順に 1 つずつ' }],
+  [kn('人'), { text: '承認' }, { text: '削除・作り直し・0.0.0.0/0 の許可が無いか確認して承認' }],
+], { x: 0.5, y: 2.25, w: 9.0, colW: [1.7, 3.2, 4.1], fontSize: 10, color: C.background2, fill: { color: C.text2 }, border: { type: 'solid', pt: 1, color: C.text1 }, rowH: [0.3, 0.5, 0.45, 0.5, 0.5], valign: 'middle', objectName: 'tf role table' });
+txt(s, '手元からの apply は最初の 1 回だけ。以降はこの流れで、コンソールで直接変えない。サンプル: 11_Terraform投入手順/ci/terraform.yml.sample', { x: 0.5, y: 4.7, w: 9, h: 0.5, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('本番では、PR、CI、人の承認、CI/CD の流れにします。Kiro と開発者には plan 用のロールだけを渡します。読み取りと state の読み書きができるだけで、apply はできません。CI は PR のときに fmt、validate、plan を実行して、差分の要約を PR に載せます。人が差分を読んで、削除、作り直し、0.0.0.0/0 の許可が無いかを確認して承認します。マージ後は、CI/CD が別の apply 用ロールで、保護された環境の承認のあとだけ apply します。09、07 の順に 1 つずつです。手元からの apply は最初の 1 回だけにして、以降はこの流れで行います。');
+
+// T4. 確認・切り戻し・片付け
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の投入' });
+s.addText('投入後の確認と、切り戻し・片付け', { placeholder: 'title' });
+s.addTable([
+  [{ text: '対象', options: KH }, { text: '確認(例)', options: KH }, { text: '良い状態', options: KH }],
+  [kn('GuardDuty'), { text: 'aws guardduty get-detector' }, { text: 'ENABLED、保護プランが設計どおり' }],
+  [kn('通知'), { text: 'create-sample-findings / list-subscriptions-by-topic' }, { text: 'サンプルの通知がメールに届く、購読が Confirmed' }],
+  [kn('WAF・アラーム'), { text: 'describe-alarms --alarm-name-prefix shop-prd-waf' }, { text: 'OK(通信が無いと INSUFFICIENT_DATA)' }],
+  [kn('Firewall・DX'), { text: 'describe-firewall / describe-virtual-interfaces' }, { text: 'READY / available(BGP 確立後)' }],
+], { x: 0.5, y: 1.05, w: 9.0, colW: [1.6, 4.0, 3.4], fontSize: 10, color: C.background2, fill: { color: C.text2 }, border: { type: 'solid', pt: 1, color: C.text1 }, rowH: [0.3, 0.42, 0.42, 0.42, 0.42], valign: 'middle', objectName: 'tf check table' });
+card(s, 0.5, 3.2, 4.35, 1.7, 'tf back card');
+txt(s, '切り戻し', { x: 0.7, y: 3.28, w: 4, h: 0.28, fontSize: 12.5, bold: true, color: C.accent5 });
+txt(s, [
+  { text: '前のコミットに戻して plan → apply(PR → 承認)', options: { bullet: true, breakLine: true } },
+  { text: '作り直しは戻せないことがある。DX の物理・BGP は Terraform では戻せない', options: { bullet: true } },
+], { x: 0.7, y: 3.6, w: 4.0, h: 1.25, fontSize: 10, paraSpaceAfter: 4 });
+card(s, 5.15, 3.2, 4.35, 1.7, 'tf clean card');
+txt(s, '片付け', { x: 5.35, y: 3.28, w: 4, h: 0.28, fontSize: 12.5, bold: true, color: C.accent3 });
+txt(s, [
+  { text: '検証用アカウントは terraform destroy(07 → 09 の順)', options: { bullet: true, breakLine: true } },
+  { text: '本番では destroy しない。GuardDuty を無効にすると検知が止まる', options: { bullet: true } },
+], { x: 5.35, y: 3.6, w: 4.0, h: 1.25, fontSize: 10, paraSpaceAfter: 4 });
+txt(s, 'plan に「forces replacement」が出たら止める(VPC・Firewall・VIF は作り直しで通信が止まる)', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('投入後の確認と、切り戻し、片付けです。GuardDuty は get-detector で有効かを確認し、サンプル検出結果を作って通知がメールに届くかを見ます。WAF のアラームは OK になっているか、Firewall は READY か、DX の VIF は BGP 確立後に available になるかを確認します。切り戻しは、前のコミットに戻して plan と apply をします。作り直しになる変更は戻せないことがあり、DX の物理と BGP は Terraform では戻せません。検証用のアカウントは、検証が終わったら destroy で時間課金を止めます。本番では destroy しません。');
+
 // まとめ
 pres.addSection({ title: 'まとめ' });
 s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'まとめ' });
@@ -832,7 +934,7 @@ const srcs = [
 txt(s, srcs.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < srcs.length - 1 } })), { x: 0.5, y: 1.1, w: 9, h: 2.3, fontSize: 11.5, paraSpaceAfter: 6 });
 card(s, 0.5, 3.55, 9.0, 1.35, 'src note card');
 txt(s, '確かめていないこと', { x: 0.7, y: 3.65, w: 8.6, h: 0.3, fontSize: 12.5, bold: true, color: C.accent3 });
-txt(s, 'Kiro 自体は動かしていない(内容は 2026-11-22 時点の公式情報)。設計書を作る道具の --aws(本物の AWS)は未確認。版の番号・プラン・プレビュー機能の範囲はよく変わるので、使う前に最新の Docs で確かめる。リンクの一覧は docs/ai-driven-aws.md', { x: 0.7, y: 3.98, w: 8.6, h: 0.85, fontSize: 10.5 });
+txt(s, 'Kiro 自体は動かしていない(内容は 2026-11-22 時点の公式情報)。Terraform のサンプル(07・09)は validate とオフライン plan まで。実際の apply は未確認。設計書を作る道具の --aws(本物の AWS)は未確認。版の番号・プラン・プレビュー機能の範囲はよく変わるので、使う前に最新の Docs で確かめる。リンクの一覧は docs/ai-driven-aws.md', { x: 0.7, y: 3.98, w: 8.6, h: 0.85, fontSize: 10.5 });
 s.addNotes('出典は、Kiro の公式ドキュメント、AWS MCP Server のドキュメント、AWS と HashiCorp のブログなどです。Kiro 自体は実際には動かしていません。設計書を作る道具の本物の AWS 向けの使い方も、まだ試していません。版やプラン、プレビュー機能の範囲はよく変わるので、使う前に最新のドキュメントで確かめてください。');
 
 (async () => {

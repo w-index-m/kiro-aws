@@ -12,7 +12,7 @@ Kiro・AWS を **二重に調べていた** ため、重なりと食い違いを
 
 | フォルダ | 中身 | まず開くもの |
 |---|---|---|
-| `01_Kiro資料/` | Kiro で AWS を作る資料(34 枚)と文章版 | `ai-driven-dev-kiro.pptx` / `.pdf`、`ai-driven-aws.md` |
+| `01_Kiro資料/` | Kiro で AWS を作る資料(38 枚。Terraform の投入の 4 枚を追加)と文章版 | `ai-driven-dev-kiro.pptx` / `.pdf`、`ai-driven-aws.md` |
 | `02_AWSネットワーク設計書サンプル/` | VPC・DX・ALB・NAT・WAF・Network Firewall の基本設計書・パラメータシート・矛盾チェック(**サンプル A**、VPC `10.20.0.0/16`) | `出力/basic-design.md`、`出力/parameter-sheet.xlsx` |
 | `03_FirewallからNetworkFirewallへの移行/` | 模擬 IPCOM → Network Firewall の下書き・対応表・確認用通信 | `README.md`、`出力/report.md` |
 | `04_ALB設計書の自動作成/` | ALB の describe から設計書・パラメータシートを作る | `出力/basic-design.md` |
@@ -33,7 +33,7 @@ Kiro・AWS を二重に調べていたため、`01`〜`06`(AWS資料まとめ)�
 
 | テーマ | 正とする場所 | 統一の内容 |
 |---|---|---|
-| Kiro の使い方・AWS 構築 | `01`(34 枚 + 文章版) | `07` のスライドは Kiro の料金・画面・BYOK など `01` に無い部分を補う |
+| Kiro の使い方・AWS 構築 | `01`(38 枚 + 文章版) | `07` のスライドは Kiro の料金・画面・BYOK など `01` に無い部分を補う |
 | VPC・DX の方式設計 | `02` | `07` にあった別サンプル(VPC `10.10.0.0/16`)の方式設計書・パラメータシートは**削除**(Git 履歴に残る) |
 | WAF の設計 | `07/design`(詳細)+ `02`(値) | 値を `02` に統一: Web ACL `shop-prd-webacl`、ルール 5 本(優先度 10〜50、約 1,127 WCU)、ログは CloudWatch Logs `aws-waf-logs-shop-prd`、許可 IP ルール・IP set は廃止 |
 | Network Firewall | `02`・`03` | `07` の WAF 設計書も「採用」に変更(IGW → Firewall → ALB の経路) |
