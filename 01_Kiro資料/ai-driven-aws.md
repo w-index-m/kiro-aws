@@ -396,14 +396,30 @@ Kiro に作らせるもの:
 LAN → 外の 22/tcp は、元の機器では許可、新しいルールでは WAN 側の ssh-deny(送信元 any)が先に当たって止まる(インタフェースの区別が消えたため)。
 IPCOM の構文は模擬で、本物の AWS には入れていない。
 
-## Terraform の使い方(Kiro の資料 33〜36 枚目)
+## Terraform はどこで操作するか(Kiro の資料 33〜36 枚目)
+
+AWS のコンソールに「Terraform の入力画面」は無い。Terraform は端末(コマンド)で動かすツールで、次のどこかで実行する。
+
+| 場所 | 行き方 | 向く場面 |
+|---|---|---|
+| A. AWS CloudShell | コンソール上部のターミナルのアイコンから、ブラウザの中で端末が開く。認証はログイン中の権限がそのまま使われる | 最初の 1 回の検証。手元に何も入れたくないとき |
+| B. 手元の PC の端末 | AWS CLI と Terraform を PC に入れ、SSO(IAM Identity Center)でログインして実行する | 継続して使う。Kiro と同じ場所で作業できる |
+| C. CI/CD(GitHub Actions など) | push するとパイプラインが plan・apply を実行する | 本番。人の承認を挟める |
+
+**A. CloudShell を開く手順**: ① 検証用アカウントにサインイン(SSO のアクセスポータル、またはサインイン画面) → ② 右上のリージョンを「アジアパシフィック(東京)ap-northeast-1」に → ③ 上部のターミナルの形のアイコン(CloudShell)をクリック(検索で「CloudShell」でもよい) → ④ プロンプトが出るまで待つ → ⑤ `aws sts get-caller-identity` で意図したアカウント・ロールか確認。
+**CloudShell に Terraform を入れる**(初回だけ。最初から入っていない): `curl` で HashiCorp の zip を取り、`~/bin` に展開して PATH を通し、`git clone` したあと、`terraform.tfvars` の「要置換」の値を直す。保存領域は小さく、一定時間操作が無いとセッションが切れる(上限は要確認)。本番の継続運用には向かない。
+**B. 手元の PC**: AWS CLI v2 と Terraform を入れる → `aws configure sso`(SSO の開始 URL・リージョン・アカウント・ロール・プロファイル名)→ `aws sso login --profile <名前>`(ブラウザで承認)→ `export AWS_PROFILE=<名前>` → `aws sts get-caller-identity` → `git clone` して対象のディレクトリ(09 → 07)へ。長期のアクセスキーは使わない。
+
+画面の名称・アイコンの位置は更新される。**CloudShell の仕様(使えるリージョン・保存領域・セッションの長さ)は、実際には確認していない。** 画面キャプチャ(アカウント ID・メール・アクセスキーは塗りつぶす)は、資料の 34・36 枚目の枠に差し込む予定。
+
+## Terraform の使い方(Kiro の資料 37〜40 枚目)
 
 - **基本**: コード(.tf)が正。`terraform init`(準備)→ `fmt` / `validate`(書式・文法。AWS には接続しない)→ `plan`(実物との差を出す。変更はしない)→ `apply`(保存した plan を反映)。`output` は作った ID や ARN の表示(別の state への受け渡し)、`import` は既にあるものの取り込み、`destroy` は検証用アカウントだけ。state は機密が入りうるので S3 に暗号化して置き、手で編集しない。
 - **サンプルの読み方**: `versions.tf`(バージョン・共通タグ)、`variables.tf` / `terraform.tfvars`(変数とサンプル値。02 のパラメータシートと対応)、`vpc.tf`・`routing.tf`・`security.tf`・`nfw.tf`・`directconnect.tf`・`waf.tf`(07)、`guardduty.tf`(09)、`outputs.tf`。1 ディレクトリ = 1 つの state。値はパラメータシートが正で、秘密は tfvars に書かない(`TF_VAR_bgp_auth_keys`)。
 - **plan の読み方**: `+ create`・`~ update in-place`・`- destroy`・`-/+ replace (forces replacement)`・`(known after apply)`。末尾の要約(例: `Plan: 83 to add, 0 to change, 0 to destroy`)を最初に見る。削除・作り直し・0.0.0.0/0 の許可・想定外のリソースは止めて、人が承認する。Kiro には差分の要約と「止めるべきものがあるか」を挙げさせる。
 - **検査と Kiro への頼み方**: fmt / validate → plan → tflint・checkov など → 別の AI → 人。validate を通っても plan で見つかる問題がある(実例: Network Firewall のログ設定は validate を通ったが、plan で「同じログの種類を 2 回指定」のエラー)。頼むのは plan まで。Steering に「変更は terraform/ の下だけ、削除・作り直し・0.0.0.0/0 があれば止めて報告」、Hooks に「保存時に fmt と validate」。値は tfvars・パラメータシートから取り、AI に考えさせない。
 
-## Terraform を AWS に入れるには(Kiro の資料 37〜40 枚目)
+## Terraform を AWS に入れるには(Kiro の資料 41〜44 枚目)
 
 Kiro が作った Terraform の投入の流れ。サンプル(`07_AWS_WAFとKiro調査/terraform`、`09_GuardDuty資料/terraform`)は validate とオフライン plan まで確認済みで、**本物の AWS には未適用**。
 

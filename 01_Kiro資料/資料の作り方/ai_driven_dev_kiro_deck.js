@@ -798,6 +798,105 @@ phases.forEach(([h, tool, b, col], i) => {
 txt(s, 'どれでも同じ: 権限は最小限、本番は人の承認と CI/CD から。DX の物理と契約はどの AI もコードにできない', { x: 0.5, y: 4.88, w: 9, h: 0.28, fontSize: 10, color: C.accent6 });
 s.addNotes('VPC、Direct Connect、ALB、NLB の仕事に当てはめると、使い分けはこうなります。今の VMware 環境から移すなら、AWS Transform で構成の洗い出しやネットワーク設定の変換、移行の順番づけを行います。新しく作る部分は Kiro で要件と設計を作り、IaC を書いて plan まで進めます。日々の相談は AWS コンソールの Amazon Q Developer で、作った後の障害対応は AWS DevOps Agent が担います。会社独自の確認を AI にしたいときは Amazon Bedrock で自作します。どれを使っても、権限は最小限にして、本番は人の承認と CI/CD から反映する、という決まりは同じです。この資料ではこれらのツールを実際には動かしておらず、2026 年 11 月時点の公式情報で整理しています。');
 
+// ── Terraform を動かす場所 ──
+pres.addSection({ title: 'Terraform を動かす場所' });
+// W1. どこで動かすか
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform を動かす場所' });
+s.addText('Terraform はどこで操作する?', { placeholder: 'title' });
+txt(s, 'Terraform は端末(コマンド)で動かすツール。AWS のコンソールに「Terraform の入力画面」は無く、AWS の中の端末か、手元の端末から実行する', { x: 0.5, y: 0.98, w: 9, h: 0.4, fontSize: 11, color: C.accent1 });
+s.addTable([
+  [{ text: '場所', options: KH }, { text: '行き方', options: KH }, { text: '向いている場面', options: KH }],
+  [kn('A. AWS CloudShell'), { text: 'AWS コンソールの上部にあるターミナルのアイコンから、ブラウザの中で端末が開く。AWS への認証は、ログイン中の権限がそのまま使われる' }, { text: '最初の 1 回の検証。手元に何も入れたくないとき' }],
+  [kn('B. 手元の PC の端末'), { text: 'AWS CLI と Terraform を PC に入れ、SSO(IAM Identity Center)でログインして実行する' }, { text: '継続して使う。Kiro(エディタ・CLI)と同じ場所で作業できる' }],
+  [kn('C. CI/CD(GitHub Actions など)'), { text: 'リポジトリにコードを push すると、パイプラインが plan・apply を実行する' }, { text: '本番。人の承認を挟める(後のページ)' }],
+], { x: 0.5, y: 1.5, w: 9.0, colW: [2.3, 4.4, 2.3], fontSize: 10, color: C.background2, fill: { color: C.text2 }, border: { type: 'solid', pt: 1, color: C.text1 }, rowH: [0.3, 0.7, 0.62, 0.55], valign: 'middle', objectName: 'tf where table' });
+card(s, 0.5, 3.8, 9.0, 1.05, 'tf where reco card');
+txt(s, 'おすすめ', { x: 0.7, y: 3.86, w: 3, h: 0.26, fontSize: 12, bold: true, color: C.accent5 });
+txt(s, '最初は A(CloudShell)か B で、検証用のアカウントに入れてみる。慣れて本番に入れるときは C。A と B は、どちらも最後は同じ terraform コマンドを打つ', { x: 0.7, y: 4.15, w: 8.6, h: 0.65, fontSize: 10 });
+txt(s, 'どの場所でも必要なもの: 入れてよいアカウントと、その権限、Terraform のコード(tf ファイル)と tfvars', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('Terraform は端末で動かすツールで、AWS のコンソールに Terraform の入力画面はありません。動かす場所は 3 つです。A は AWS CloudShell で、コンソールの上部のターミナルのアイコンから、ブラウザの中で端末が開きます。ログイン中の権限がそのまま使われるので、最初の 1 回の検証に向いています。B は手元の PC の端末で、AWS CLI と Terraform を入れて、SSO でログインして実行します。Kiro と同じ場所で作業できます。C は CI/CD で、本番向きです。最初は A か B で検証用のアカウントに入れてみて、本番では C にします。どの場所でも、入れてよいアカウントと権限、Terraform のコードと tfvars が必要です。');
+
+// W2. CloudShell を開く
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform を動かす場所' });
+s.addText('A. AWS コンソールから CloudShell を開く', { placeholder: 'title' });
+const csSteps = [
+  ['サインイン', '検証用アカウントに、IAM Identity Center(SSO)のアクセスポータルか、AWS のサインイン画面からログイン'],
+  ['リージョンを選ぶ', '画面右上のリージョン表示を「アジアパシフィック(東京) ap-northeast-1」に'],
+  ['CloudShell を開く', '画面上部の検索バーの近くにある、ターミナルの形のアイコン(CloudShell)をクリック。または検索で「CloudShell」'],
+  ['端末が起動するのを待つ', '「ようこそ」の表示のあと、プロンプト([cloudshell-user@... ~]$)が出る。初回は数十秒かかる'],
+  ['アカウントを確認する', 'aws sts get-caller-identity を実行し、意図したアカウント・ロールか確認する'],
+];
+csSteps.forEach(([h, b], i) => {
+  const y = 1.05 + i * 0.76;
+  hex(s, 0.5, y + 0.05, 0.4, C.accent1, String(i + 1), 'cs hex ' + (i + 1));
+  txt(s, h, { x: 1.05, y, w: 4.3, h: 0.28, fontSize: 12, bold: true, color: C.background1 });
+  txt(s, b, { x: 1.05, y: y + 0.28, w: 4.3, h: 0.46, fontSize: 9 });
+});
+card(s, 5.7, 1.05, 3.8, 3.8, 'cs capture card');
+txt(s, '画面キャプチャ(差し込み予定)', { x: 5.85, y: 1.15, w: 3.5, h: 0.28, fontSize: 11.5, bold: true, color: C.accent2 });
+txt(s, [
+  { text: '① サインイン後の画面とリージョン選択', options: { bullet: true, breakLine: true } },
+  { text: '② CloudShell のアイコンの位置', options: { bullet: true, breakLine: true } },
+  { text: '③ CloudShell が起動した直後の端末', options: { bullet: true } },
+], { x: 5.85, y: 1.5, w: 3.5, h: 1.2, fontSize: 9.5, paraSpaceAfter: 4 });
+txt(s, 'アカウント ID・メールアドレス・ロール名は、塗りつぶしてから貼る', { x: 5.85, y: 3.9, w: 3.5, h: 0.8, fontSize: 9.5, italic: true, color: C.accent3 });
+txt(s, '画面の名称・アイコンの位置は更新される。実画面で確認する(CloudShell が使えるリージョンも要確認)', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('A の CloudShell を開く手順です。まず検証用のアカウントにサインインします。次に、画面右上のリージョンを東京にします。画面上部にあるターミナルの形のアイコンが CloudShell で、これをクリックします。検索で CloudShell と入力しても開けます。しばらく待つとプロンプトが出ます。最後に aws sts get-caller-identity で、意図したアカウントとロールかを確認します。画面の名称やアイコンの位置は更新されるので、実画面で確認します。右側の枠には、画面キャプチャを差し込む予定です。アカウント ID やメールアドレスは塗りつぶしてから使います。');
+
+// W3. CloudShell で Terraform を動かす
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform を動かす場所' });
+s.addText('A. CloudShell に Terraform を入れる', { placeholder: 'title' });
+card(s, 0.5, 1.05, 5.5, 3.85, 'cs cmd card');
+txt(s, 'CloudShell の端末で(初回だけ)', { x: 0.7, y: 1.15, w: 5.1, h: 0.3, fontSize: 12.5, bold: true, color: C.accent5 });
+txt(s, [
+  { text: 'mkdir -p ~/bin && cd ~', options: { breakLine: true } },
+  { text: 'curl -fsSL -o tf.zip https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_amd64.zip', options: { breakLine: true } },
+  { text: 'unzip -o tf.zip -d ~/bin', options: { breakLine: true } },
+  { text: 'export PATH=$HOME/bin:$PATH', options: { breakLine: true } },
+  { text: 'terraform version', options: { breakLine: true } },
+  { text: '', options: { breakLine: true } },
+  { text: 'git clone <このリポジトリの URL>', options: { breakLine: true } },
+  { text: 'cd kiro-aws/09_GuardDuty資料/terraform', options: { breakLine: true } },
+  { text: 'vi terraform.tfvars   # 要置換の値を直す' },
+], { x: 0.7, y: 1.5, w: 5.1, h: 3.3, fontSize: 8.5, fontFace: 'Consolas', paraSpaceAfter: 3 });
+card(s, 6.25, 1.05, 3.25, 3.85, 'cs note card');
+txt(s, '知っておくこと', { x: 6.4, y: 1.15, w: 3.0, h: 0.3, fontSize: 12.5, bold: true, color: C.accent3 });
+txt(s, [
+  { text: 'Terraform は最初から入っていない。上の手順で ~/bin に入れる', options: { bullet: true, breakLine: true } },
+  { text: '認証は、ログイン中の権限がそのまま使われる(aws sso login は不要)。権限が足りないと plan で止まる', options: { bullet: true, breakLine: true } },
+  { text: '保存領域は小さく、一定時間操作が無いとセッションが切れる(上限は要確認)', options: { bullet: true, breakLine: true } },
+  { text: '本番の継続運用には向かない', options: { bullet: true } },
+], { x: 6.4, y: 1.5, w: 3.0, h: 3.3, fontSize: 9, paraSpaceAfter: 5 });
+txt(s, 'このあとは、37 枚目以降の terraform init → validate → plan → apply の流れと同じ', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('CloudShell に Terraform を入れて、コードを置く手順です。Terraform は最初から入っていないので、HashiCorp の配布サイトから zip を取ってきて、ホームの bin に展開します。バージョンを確認したら、リポジトリを git clone して、09 の terraform のディレクトリに移り、terraform.tfvars の要置換の値を直します。認証はログイン中の権限がそのまま使われるので、SSO のログインは要りません。ただし権限が足りないと plan で止まります。保存領域は小さく、一定時間操作が無いとセッションが切れます。上限は要確認です。本番の継続運用には向きません。このあとは、37 枚目以降の init、validate、plan、apply の流れと同じです。ここに書いた CloudShell の仕様は、実際には確認していません。');
+
+// W4. 手元の PC
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform を動かす場所' });
+s.addText('B. 手元の PC から(SSO でログイン)', { placeholder: 'title' });
+const pcSteps = [
+  ['道具を入れる', 'AWS CLI(v2)と Terraform を PC に入れる。terraform version、aws --version で確認'],
+  ['SSO を設定する', 'aws configure sso で、SSO の開始 URL・リージョン・アカウント・ロールを選び、プロファイル名(例 shop-prd-sandbox)を付ける'],
+  ['ログインする', 'aws sso login --profile shop-prd-sandbox。ブラウザが開くので承認する'],
+  ['アカウントを確認', 'export AWS_PROFILE=shop-prd-sandbox のあと、aws sts get-caller-identity'],
+  ['コードを取る', 'git clone して、対象のディレクトリ(09 → 07)に移り、terraform.tfvars を直す'],
+];
+pcSteps.forEach(([h, b], i) => {
+  const y = 1.05 + i * 0.76;
+  hex(s, 0.5, y + 0.05, 0.4, C.accent1, String(i + 1), 'pc hex ' + (i + 1));
+  txt(s, h, { x: 1.05, y, w: 4.3, h: 0.28, fontSize: 12, bold: true, color: C.background1 });
+  txt(s, b, { x: 1.05, y: y + 0.28, w: 4.3, h: 0.46, fontSize: 9 });
+});
+card(s, 5.7, 1.05, 3.8, 3.85, 'pc capture card');
+txt(s, '画面キャプチャ(差し込み予定)', { x: 5.85, y: 1.15, w: 3.5, h: 0.28, fontSize: 11.5, bold: true, color: C.accent2 });
+txt(s, [
+  { text: '④ SSO のアクセスポータル(アカウント一覧)', options: { bullet: true, breakLine: true } },
+  { text: '⑤ アカウントを選んだ画面(ロール名・「Access keys」)', options: { bullet: true, breakLine: true } },
+  { text: '⑥ aws sso login のブラウザ承認画面', options: { bullet: true } },
+], { x: 5.85, y: 1.5, w: 3.5, h: 1.4, fontSize: 9.5, paraSpaceAfter: 4 });
+txt(s, 'アクセスキー・アカウント ID・メールは必ず塗りつぶす。長期のアクセスキーは使わず、SSO の一時的な認証にする', { x: 5.85, y: 3.7, w: 3.5, h: 1.0, fontSize: 9.5, italic: true, color: C.accent3 });
+txt(s, '本番では C(CI/CD)に移す。手元からの apply は最初の 1 回だけ', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('B の手元の PC からの手順です。AWS CLI のバージョン 2 と Terraform を PC に入れます。aws configure sso で、SSO の開始 URL、リージョン、アカウント、ロールを選んで、プロファイル名を付けます。aws sso login でログインすると、ブラウザが開くので承認します。AWS_PROFILE を設定して、aws sts get-caller-identity で確認します。そのあと、リポジトリを git clone して、09、07 の順に移り、terraform.tfvars を直します。アクセスキーやアカウント ID やメールアドレスは、画面キャプチャでは必ず塗りつぶします。長期のアクセスキーは使わず、SSO の一時的な認証にします。本番では C の CI/CD に移して、手元からの apply は最初の 1 回だけにします。');
+
 // ── Terraform の使い方 ──
 pres.addSection({ title: 'Terraform の使い方' });
 // U1. 基本

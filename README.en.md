@@ -13,7 +13,7 @@ Because Kiro and AWS were **researched twice**, the overlaps and inconsistencies
 
 | Folder | Contents | Open first |
 |---|---|---|
-| `01_Kiro資料/` | "Building AWS with Kiro" deck (42 slides, incl. 8 new slides on using and deploying Terraform) and its text version | `ai-driven-dev-kiro.pptx` / `.pdf`, `ai-driven-aws.md` |
+| `01_Kiro資料/` | "Building AWS with Kiro" deck (46 slides, incl. 12 new slides on where to run, using and deploying Terraform) and its text version | `ai-driven-dev-kiro.pptx` / `.pdf`, `ai-driven-aws.md` |
 | `02_AWSネットワーク設計書サンプル/` | Basic design, parameter sheet and consistency check for VPC, Direct Connect, ALB, NAT, WAF and Network Firewall (**Sample A**, VPC `10.20.0.0/16`) | `出力/basic-design.md`, `出力/parameter-sheet.xlsx` |
 | `03_FirewallからNetworkFirewallへの移行/` | Draft, mapping table and test flows for migrating a mock IPCOM firewall to Network Firewall | `README.md`, `出力/report.md` |
 | `04_ALB設計書の自動作成/` | Generate a design doc and parameter sheet from ALB `describe` output | `出力/basic-design.md` |
@@ -34,7 +34,7 @@ Kiro and AWS were researched twice, so `01`–`06` (AWS materials) and `07` (WAF
 
 | Topic | Source of truth | What was unified |
 |---|---|---|
-| Using Kiro / building AWS | `01` (42 slides + text) | `07`'s deck supplements what `01` lacks: Kiro pricing, screens, BYOK, etc. |
+| Using Kiro / building AWS | `01` (46 slides + text) | `07`'s deck supplements what `01` lacks: Kiro pricing, screens, BYOK, etc. |
 | VPC / DX design | `02` | `07`'s separate sample (VPC `10.10.0.0/16`) design doc and parameter sheet were **deleted** (kept in Git history) |
 | WAF design | `07/design` (detail) + `02` (values) | Values unified to `02`: Web ACL `shop-prd-webacl`, 5 rules (priority 10–50, about 1,127 WCU), logs to CloudWatch Logs `aws-waf-logs-shop-prd`; allow-IP rule and IP set removed |
 | Network Firewall | `02`, `03` | `07`'s WAF design now also says "adopted" (IGW → Firewall → ALB path) |
