@@ -798,6 +798,91 @@ phases.forEach(([h, tool, b, col], i) => {
 txt(s, 'どれでも同じ: 権限は最小限、本番は人の承認と CI/CD から。DX の物理と契約はどの AI もコードにできない', { x: 0.5, y: 4.88, w: 9, h: 0.28, fontSize: 10, color: C.accent6 });
 s.addNotes('VPC、Direct Connect、ALB、NLB の仕事に当てはめると、使い分けはこうなります。今の VMware 環境から移すなら、AWS Transform で構成の洗い出しやネットワーク設定の変換、移行の順番づけを行います。新しく作る部分は Kiro で要件と設計を作り、IaC を書いて plan まで進めます。日々の相談は AWS コンソールの Amazon Q Developer で、作った後の障害対応は AWS DevOps Agent が担います。会社独自の確認を AI にしたいときは Amazon Bedrock で自作します。どれを使っても、権限は最小限にして、本番は人の承認と CI/CD から反映する、という決まりは同じです。この資料ではこれらのツールを実際には動かしておらず、2026 年 11 月時点の公式情報で整理しています。');
 
+// ── Terraform の使い方 ──
+pres.addSection({ title: 'Terraform の使い方' });
+// U1. 基本
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の使い方' });
+s.addText('Terraform の基本: コード → plan → apply', { placeholder: 'title' });
+txt(s, 'コード(.tf)が正。実物との差を plan で出し、承認した差だけを apply で反映する。Kiro が書くのはこのコード', { x: 0.5, y: 0.98, w: 9, h: 0.3, fontSize: 11.5, color: C.accent1 });
+s.addTable([
+  [{ text: 'コマンド', options: KH }, { text: '何をするか', options: KH }, { text: '誰がやるか', options: KH }],
+  [kn('terraform init'), { text: 'provider(AWS)・モジュール・state の置き場を準備' }, { text: 'Kiro・人・CI' }],
+  [kn('terraform fmt / validate'), { text: '書式を整える / 文法と参照の誤りを検査(AWS には接続しない)' }, { text: 'Kiro・CI' }],
+  [kn('terraform plan'), { text: '今の実物とコードの差を出す(変更はしない)。-out で差を保存' }, { text: 'Kiro・CI' }],
+  [kn('terraform apply'), { text: '保存した plan を AWS に反映する。state を更新' }, { text: 'CI/CD(人の承認後)' }],
+  [kn('terraform output'), { text: '作った ID や ARN を表示(別の state への受け渡しに使う)' }, { text: '人・CI' }],
+  [kn('terraform import / state'), { text: '既にある実物を state に取り込む / state を確認' }, { text: '人(慎重に)' }],
+  [kn('terraform destroy'), { text: '作ったものをすべて削除。検証用アカウントでだけ使う' }, { text: '人(本番では使わない)' }],
+], { x: 0.5, y: 1.4, w: 9.0, colW: [2.3, 4.7, 2.0], fontSize: 10, color: C.background2, fill: { color: C.text2 }, border: { type: 'solid', pt: 1, color: C.text1 }, rowH: [0.3, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42], valign: 'middle', objectName: 'tf basic table' });
+txt(s, 'state は「Terraform が管理しているものの記録」。機密が入りうるので、リモート(S3)に暗号化して置き、手で編集しない', { x: 0.5, y: 4.85, w: 9, h: 0.35, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('Terraform の基本です。コードが正で、実物との差を plan で出して、承認した差だけを apply で反映します。init で provider などを準備し、fmt と validate で書式と文法を検査します。この 2 つは AWS には接続しません。plan は今の実物とコードの差を出すだけで、変更はしません。apply が AWS を変更するので、本番では人の承認のあとに CI/CD が行います。output は作った ID や ARN を表示するもので、別の state への受け渡しに使います。import は既にあるものを取り込むときに慎重に使います。destroy は検証用のアカウントだけです。state は Terraform が管理しているものの記録で、機密が入ることがあるので、S3 に暗号化して置き、手で編集しません。');
+
+// U2. サンプルのファイル構成
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の使い方' });
+s.addText('サンプルの読み方: ファイルと変数', { placeholder: 'title' });
+s.addTable([
+  [{ text: 'ファイル', options: KH }, { text: '中身(07 ネットワーク・WAF / 09 GuardDuty)', options: KH }],
+  [kn('versions.tf'), { text: 'Terraform・provider のバージョン、共通タグ(System・Env・Owner・CostCenter)' }],
+  [kn('variables.tf / terraform.tfvars'), { text: '入力変数の定義 / サンプル値(02 のパラメータシートと対応)。実環境ではここを直す' }],
+  [kn('vpc.tf / routing.tf / security.tf'), { text: 'VPC・サブネット・NAT / ルートテーブル(行き帰りを同じ AZ の Firewall に) / セキュリティグループ' }],
+  [kn('nfw.tf / directconnect.tf / waf.tf'), { text: 'Network Firewall / DXGW・VIF / Web ACL・アラーム(07)' }],
+  [kn('guardduty.tf'), { text: 'detector・保護プラン・S3 エクスポート・EventBridge → SNS・CloudWatch Logs(09)' }],
+  [kn('outputs.tf'), { text: '出力(alerts_topic_arn など。別の state に渡す値)' }],
+], { x: 0.5, y: 1.05, w: 9.0, colW: [2.9, 6.1], fontSize: 10, color: C.background2, fill: { color: C.text2 }, border: { type: 'solid', pt: 1, color: C.text1 }, rowH: [0.3, 0.36, 0.36, 0.46, 0.36, 0.36, 0.36], valign: 'middle', objectName: 'tf files table' });
+card(s, 0.5, 3.8, 4.35, 1.05, 'tf var card');
+txt(s, '値はパラメータシートが正', { x: 0.7, y: 3.88, w: 4, h: 0.26, fontSize: 11.5, bold: true, color: C.accent5 });
+txt(s, 'CIDR・ASN・VLAN などは tfvars に集め、設計書の値と一致させる', { x: 0.7, y: 4.2, w: 4.0, h: 0.6, fontSize: 9.5 });
+card(s, 5.15, 3.8, 4.35, 1.05, 'tf secret card');
+txt(s, '秘密は tfvars に書かない', { x: 5.35, y: 3.88, w: 4, h: 0.26, fontSize: 11.5, bold: true, color: C.accent3 });
+txt(s, 'BGP キーは環境変数 TF_VAR_bgp_auth_keys で。state にも入りうる', { x: 5.35, y: 4.2, w: 4.0, h: 0.6, fontSize: 9.5 });
+txt(s, '1 ディレクトリ = 1 つの state。07 と 09 は別。値は output → 変数で受け渡す', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('サンプルの Terraform の読み方です。versions.tf に Terraform と provider のバージョン、共通のタグがあります。variables.tf が入力変数の定義で、terraform.tfvars がサンプル値です。02 のパラメータシートと対応していて、実環境ではここを直します。vpc.tf、routing.tf、security.tf がネットワーク、nfw.tf、directconnect.tf、waf.tf が Firewall、DX、WAF で、これらは 07 です。guardduty.tf が GuardDuty と通知で、09 です。outputs.tf は出力で、別の state に渡す値です。値は設計書のパラメータシートが正で、CIDR や ASN などは tfvars に集めて設計書と一致させます。BGP のキーは tfvars に書かず、環境変数で渡します。1 つのディレクトリが 1 つの state で、07 と 09 は別です。');
+
+// U3. plan の読み方
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の使い方' });
+s.addText('plan の読み方: 人が承認するところ', { placeholder: 'title' });
+s.addTable([
+  [{ text: '記号', options: KH }, { text: '意味', options: KH }, { text: '見るポイント', options: KH }],
+  [kn('+ create'), { text: '新しく作る' }, { text: '数が想定どおりか(07 は 83、09 は 15)' }],
+  [kn('~ update in-place'), { text: 'その場で変更' }, { text: '何が変わるか。タグだけか、設定か' }],
+  [kn('- destroy'), { text: '削除する' }, { text: '原則止める。意図したものだけか' }],
+  [kn('-/+ replace (forces replacement)'), { text: '削除して作り直す' }, { text: 'VPC・サブネット・Firewall・VIF は通信が止まる。承認せず止める' }],
+  [kn('(known after apply)'), { text: 'apply するまで値が決まらない' }, { text: 'ID・ARN など。ここは読み飛ばしてよい' }],
+], { x: 0.5, y: 1.05, w: 9.0, colW: [3.0, 2.6, 3.4], fontSize: 10, color: C.background2, fill: { color: C.text2 }, border: { type: 'solid', pt: 1, color: C.text1 }, rowH: [0.3, 0.4, 0.4, 0.4, 0.52, 0.4], valign: 'middle', objectName: 'tf plan table' });
+card(s, 0.5, 3.6, 4.35, 1.3, 'tf plan read card');
+txt(s, '末尾の要約を最初に見る', { x: 0.7, y: 3.68, w: 4, h: 0.28, fontSize: 12, bold: true, color: C.accent5 });
+txt(s, 'Plan: 83 to add, 0 to change, 0 to destroy。変更・削除が 0 なら、新規作成だけ', { x: 0.7, y: 4.0, w: 4.0, h: 0.85, fontSize: 9.5 });
+card(s, 5.15, 3.6, 4.35, 1.3, 'tf plan ng card');
+txt(s, '特に止めるもの', { x: 5.35, y: 3.68, w: 4, h: 0.28, fontSize: 12, bold: true, color: C.accent3 });
+txt(s, '削除・作り直し・0.0.0.0/0 の許可・想定外のリソース。人が読んで承認する', { x: 5.35, y: 4.0, w: 4.0, h: 0.85, fontSize: 9.5 });
+txt(s, 'Kiro には plan の差分を要約させ、上の観点で「止めるべきものがあるか」を挙げさせる。判断と承認は人', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('plan の読み方です。plan は人が承認するところです。プラスが新規作成、チルダがその場での変更、マイナスが削除、マイナスプラスが削除して作り直しで、forces replacement と出ます。VPC、サブネット、Firewall、VIF は作り直しになると通信が止まるので、承認せずに止めます。known after apply は、apply するまで ID や ARN が決まらないという意味で、読み飛ばしてよいです。まず末尾の要約を見ます。変更と削除が 0 なら新規作成だけです。特に止めるのは、削除、作り直し、0.0.0.0/0 の許可、想定外のリソースです。Kiro には plan の差分を要約させて、止めるべきものがあるか挙げさせます。判断と承認は人です。');
+
+// U4. 検査と Kiro
+s = pres.addSlide({ masterName: 'CONTENT_DARK', sectionTitle: 'Terraform の使い方' });
+s.addText('検査と、Kiro に Terraform を書かせるコツ', { placeholder: 'title' });
+card(s, 0.5, 1.05, 4.35, 3.85, 'tf lint card');
+txt(s, '検査は重ねる', { x: 0.7, y: 1.15, w: 4, h: 0.3, fontSize: 13, bold: true, color: C.accent5 });
+txt(s, [
+  { text: 'fmt / validate: 書式と文法(接続しない)', options: { bullet: true, breakLine: true } },
+  { text: 'plan: 実際の AWS との差。validate で通っても plan で見つかることがある', options: { bullet: true, breakLine: true } },
+  { text: 'tflint・checkov(など): 規則(22 番を 0.0.0.0/0 に開けない等)', options: { bullet: true, breakLine: true } },
+  { text: '別の AI: 要件と plan の差を突き合わせる', options: { bullet: true, breakLine: true } },
+  { text: '人: 差分を読んで承認', options: { bullet: true } },
+], { x: 0.7, y: 1.5, w: 4.0, h: 2.0, fontSize: 10, paraSpaceAfter: 4 });
+txt(s, '実例: Network Firewall のログ設定は validate を通ったが、plan で「同じログの種類(ALERT)を 2 回指定」のエラーが見つかった', { x: 0.7, y: 3.5, w: 4.0, h: 1.3, fontSize: 9.5, italic: true, color: C.accent2 });
+card(s, 5.15, 1.05, 4.35, 3.85, 'tf kiro card');
+txt(s, 'Kiro に頼むコツ', { x: 5.35, y: 1.15, w: 4, h: 0.3, fontSize: 13, bold: true, color: C.accent1 });
+txt(s, [
+  { text: '対象のディレクトリ・ファイルと、やりたいことを具体的に', options: { bullet: true, breakLine: true } },
+  { text: '頼むのは plan まで。apply はしない(Steering で禁止)', options: { bullet: true, breakLine: true } },
+  { text: 'Steering: 変更は terraform/ の下だけ。削除・作り直し・0.0.0.0/0 があれば止めて報告', options: { bullet: true, breakLine: true } },
+  { text: 'Hooks: 保存時に fmt と validate', options: { bullet: true, breakLine: true } },
+  { text: '値は tfvars・パラメータシートから。AI に値を考えさせない', options: { bullet: true } },
+], { x: 5.35, y: 1.5, w: 4.0, h: 3.3, fontSize: 10, paraSpaceAfter: 4 });
+txt(s, 'Spec の requirements → design → tasks に沿って書かせると、コードと設計書がそろったまま残る', { x: 0.5, y: 4.98, w: 9, h: 0.26, fontSize: 10.5, italic: true, color: C.accent2 });
+s.addNotes('検査と、Kiro に Terraform を書かせるコツです。検査は重ねます。fmt と validate は書式と文法で、AWS には接続しません。plan は実際の AWS との差を見るので、validate で通っても plan で見つかる問題があります。実例として、Network Firewall のログ設定は validate を通りましたが、plan で、同じログの種類を 2 回指定しているというエラーが見つかりました。そのほか、tflint や checkov のような規則の検査、別の AI による突き合わせ、そして人の承認です。Kiro に頼むコツは、対象のファイルとやりたいことを具体的に伝えること、頼むのは plan までで apply はしないこと、Steering に、変更は terraform の下だけ、削除や作り直しや 0.0.0.0/0 があれば止めて報告する、と書くことです。Hooks で保存時に fmt と validate を走らせます。値は tfvars とパラメータシートから取り、AI に考えさせません。Spec の流れに沿って書かせると、コードと設計書がそろったまま残ります。');
+
 // ── Terraform の投入 ──
 pres.addSection({ title: 'Terraform の投入' });
 // T1. 順番

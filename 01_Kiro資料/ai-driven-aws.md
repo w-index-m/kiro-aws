@@ -396,7 +396,14 @@ Kiro に作らせるもの:
 LAN → 外の 22/tcp は、元の機器では許可、新しいルールでは WAN 側の ssh-deny(送信元 any)が先に当たって止まる(インタフェースの区別が消えたため)。
 IPCOM の構文は模擬で、本物の AWS には入れていない。
 
-## Terraform を AWS に入れるには(Kiro の資料 33〜36 枚目)
+## Terraform の使い方(Kiro の資料 33〜36 枚目)
+
+- **基本**: コード(.tf)が正。`terraform init`(準備)→ `fmt` / `validate`(書式・文法。AWS には接続しない)→ `plan`(実物との差を出す。変更はしない)→ `apply`(保存した plan を反映)。`output` は作った ID や ARN の表示(別の state への受け渡し)、`import` は既にあるものの取り込み、`destroy` は検証用アカウントだけ。state は機密が入りうるので S3 に暗号化して置き、手で編集しない。
+- **サンプルの読み方**: `versions.tf`(バージョン・共通タグ)、`variables.tf` / `terraform.tfvars`(変数とサンプル値。02 のパラメータシートと対応)、`vpc.tf`・`routing.tf`・`security.tf`・`nfw.tf`・`directconnect.tf`・`waf.tf`(07)、`guardduty.tf`(09)、`outputs.tf`。1 ディレクトリ = 1 つの state。値はパラメータシートが正で、秘密は tfvars に書かない(`TF_VAR_bgp_auth_keys`)。
+- **plan の読み方**: `+ create`・`~ update in-place`・`- destroy`・`-/+ replace (forces replacement)`・`(known after apply)`。末尾の要約(例: `Plan: 83 to add, 0 to change, 0 to destroy`)を最初に見る。削除・作り直し・0.0.0.0/0 の許可・想定外のリソースは止めて、人が承認する。Kiro には差分の要約と「止めるべきものがあるか」を挙げさせる。
+- **検査と Kiro への頼み方**: fmt / validate → plan → tflint・checkov など → 別の AI → 人。validate を通っても plan で見つかる問題がある(実例: Network Firewall のログ設定は validate を通ったが、plan で「同じログの種類を 2 回指定」のエラー)。頼むのは plan まで。Steering に「変更は terraform/ の下だけ、削除・作り直し・0.0.0.0/0 があれば止めて報告」、Hooks に「保存時に fmt と validate」。値は tfvars・パラメータシートから取り、AI に考えさせない。
+
+## Terraform を AWS に入れるには(Kiro の資料 37〜40 枚目)
 
 Kiro が作った Terraform の投入の流れ。サンプル(`07_AWS_WAFとKiro調査/terraform`、`09_GuardDuty資料/terraform`)は validate とオフライン plan まで確認済みで、**本物の AWS には未適用**。
 
