@@ -22,6 +22,7 @@ Because Kiro and AWS were **researched twice**, the overlaps and inconsistencies
 | `07_AWS_WAFとKiro調査/` | WAF design (values unified to 02), Terraform sample (02's layout), and the Kiro screens/pricing research deck (43 slides) | `docs/AWS_WAFとKiro調査.pdf`, `design/` |
 | `10_検知の通知(GuardDutyとWAF)/` | How to notify on GuardDuty and WAF detections (EventBridge, SNS, Chatbot, CloudWatch alarms, severity routing, recommended layout for `02`); the Terraform is in `09` (GuardDuty) and `07` (WAF) | `README.en.md` |
 | `11_Terraform投入手順/` | How to deploy the Terraform of 07 and 09 (17-slide deck + guide; order, prerequisites, commands, state backend, CI/CD sample, post-deployment checks, rollback, cleanup); not applied to real AWS | `README.en.md` |
+| `12_VPC入門/` | A single-file Terraform that creates just one 10.0.0.0/25 VPC (beginner; `main.tf` and steps). `validate` and offline `plan` checked, not applied | `main.tf` |
 | `08_補助資料/` | Comparison of AI agent sandboxes | `ai-agent-sandboxes.md` |
 | `09_GuardDuty資料/` | GuardDuty research deck (26 slides), architecture design, console input sample and Terraform (aligned with `02`, same set as the WAF folder `07`), plus AWS reference pages / summit materials | `docs/AWS_GuardDutyとKiro調査.pdf`, `README.en.md` |
 
