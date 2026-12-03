@@ -2,6 +2,8 @@
 
 [日本語](README.md) | **English**
 
+> History and status so far: [00_history_and_status.en.md](00_history_and_status.en.md)
+
 This repository **consolidates** materials on AWS Kiro and building on AWS in one place.
 The sources are the investigation notes in [w-index-m/nirvana-lab](https://github.com/w-index-m/nirvana-lab) and two separately prepared bundles ("AWS資料まとめ" and "AWS WAFとKiro調査").
 Because Kiro and AWS were **researched twice**, the overlaps and inconsistencies have been sorted out and bound together here.
