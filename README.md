@@ -24,6 +24,7 @@ Kiro・AWS を **二重に調べていた** ため、重なりと食い違いを
 | `10_検知の通知(GuardDutyとWAF)/` | GuardDuty と WAF で検知したものを通知する方法(EventBridge・SNS・Chatbot・CloudWatch アラーム、重大度別の振り分け、02 向けの推奨構成)。Terraform は `09`(GuardDuty)と `07`(WAF)にある | `README.md` |
 | `11_Terraform投入手順/` | 07・09 の Terraform の投入方法(スライド 17 枚 + 手順書。順番、事前準備、コマンド、state の置き方、CI/CD のサンプル、投入後の確認、切り戻し・片付け)。本物の AWS には未適用 | `README.md` |
 | `12_VPC入門/` | 10.0.0.0/25 の VPC を 1 つ作るだけの、1 ファイルの Terraform(入門用。`main.tf` と手順)。validate・オフライン plan 確認済み、未適用 | `main.tf` |
+| `13_AWS現状確認/` | AWS の現状を読み取り専用で確認する方法(PowerShell のスクリプト `check-aws.ps1`、AWS CLI のコマンド、Terraform での確認)。スクリプトは未実行 | `README.md` |
 | `08_補助資料/` | AI エージェントのサンドボックス比較 | `ai-agent-sandboxes.md` |
 | `09_GuardDuty資料/` | GuardDuty の調査スライド(26 枚)・方式設計書・画面入力サンプル・Terraform(02 の構成に合わせたサンプル。WAF の 07 と同じ構成)と、AWS の公式ページ・サミット等の参考資料 | `docs/AWS_GuardDutyとKiro調査.pdf`、`README.md` |
 
