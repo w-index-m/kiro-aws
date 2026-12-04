@@ -4,7 +4,7 @@
 
 いま AWS にどんなものがあるかを、**変更せずに**確認する方法です。Terraform で作る前・作ったあと、どちらにも使えます。
 
-> `check-aws.ps1` は PowerShell 用で、**describe / list / get 系の読み取り命令だけ**を使います(設定の作成・変更・削除はしません)。この環境には PowerShell が無いため、**スクリプトの動作確認は未実施**です。使うときは、まず `-Only who` や `-Only vpc` のように一部だけ動かしてみてください。
+> `check-aws.ps1` は PowerShell 用で、**メッセージは英語のみ(ASCII)** にしてあります(Windows PowerShell で日本語が文字化けするのを避けるため)。**describe / list / get 系の読み取り命令だけ**を使います(設定の作成・変更・削除はしません)。この環境には PowerShell が無いため、**スクリプトの動作確認は未実施**です。使うときは、まず `-Only who` や `-Only vpc` のように一部だけ動かしてみてください。
 
 ## 1. 全体を確認する(スクリプト)
 
@@ -25,7 +25,7 @@ $env:AWS_PROFILE = "shop-prd-sandbox"
 | `alarm` `sns` `events` | CloudWatch アラーム・SNS・EventBridge |
 | `s3` `kms` | S3 バケット・KMS エイリアス |
 
-- 権限が無い項目は「取得できませんでした」と出て、次へ進みます(止まりません)。
+- 権限が無い項目は「could not be retrieved」と黄色で出て、次へ進みます(止まりません)。
 - PowerShell のスクリプト実行が制限されている場合は、`Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` を、その端末だけで実行します(要確認。会社のルールに従うこと)。
 - **出力にはアカウント ID・ARN が含まれます。** 人に見せる・資料に貼るときは塗りつぶしてください。
 
