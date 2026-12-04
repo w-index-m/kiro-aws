@@ -35,6 +35,12 @@ variable "vpc_name" {
   default     = "sample-vpc-25"
 }
 
+variable "extra_tags" {
+  description = "追加のタグ。会社のポリシーが、作成時に特定のタグ(例: CreatedBy)を要求する場合に指定する"
+  type        = map(string)
+  default     = {}
+}
+
 # ---------------------------------------------------------------- VPC
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
@@ -42,9 +48,8 @@ resource "aws_vpc" "main" {
   enable_dns_support   = true
   enable_dns_hostnames = true
 
-  tags = {
-    Name = var.vpc_name
-  }
+  # Name タグ + 追加タグ(extra_tags)。タグは VPC の作成と同時に付く。
+  tags = merge({ Name = var.vpc_name }, var.extra_tags)
 }
 
 # ---------------------------------------------------------------- 出力

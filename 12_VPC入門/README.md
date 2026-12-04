@@ -56,6 +56,21 @@ AWS コンソールの「VPC → お使いの VPC」にも、`sample-vpc-25` が
 terraform plan -out=tfplan -var "vpc_cidr=10.0.0.0/24" -var "vpc_name=my-vpc"
 ```
 
+### 会社のアカウントで「UnauthorizedOperation ... explicit deny」が出たとき
+
+アカウントによっては、管理者が「作成時に特定のタグを付けないと VPC を作れない」ポリシー(例: `DenyCreateVpcWithoutCreatedByTag`)を入れています。エラーに `with an explicit deny in an identity-based policy: ...` と出たら、これです。**許可(Allow)があっても、明示的な拒否(Deny)が優先される**ので、ポリシーが求めるタグを付けて作ります。
+
+1. ポリシーが求めるタグの**キーと値**を確認する(IAM → ポリシー → 該当のポリシー → JSON。見られなければ管理者に聞く)。キーの大文字・小文字も一致させる。
+2. 同じフォルダに `terraform.tfvars` を作り、タグを書く(`main.tf` の `extra_tags` に渡される)。
+```hcl
+extra_tags = {
+  CreatedBy = "<ポリシーが求める値(多くはユーザー名)>"
+}
+```
+3. `terraform plan -out=tfplan`(古い `tfplan` は使えない)→ `terraform apply tfplan`。
+
+サブネットなど、ほかのリソースにも同じタグが要る場合があります。
+
 ### 片付け(検証用アカウント)
 
 ```powershell

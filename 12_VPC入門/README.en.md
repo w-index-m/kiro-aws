@@ -41,6 +41,14 @@ terraform output                            # vpc_id and vpc_cidr
 aws ec2 describe-vpcs --filters Name=cidr,Values=10.0.0.0/25 --query "Vpcs[].[VpcId,CidrBlock,State]" --output table
 ```
 
+**If a company account returns "UnauthorizedOperation ... explicit deny"**: an administrator may require a specific tag at creation (e.g. policy `DenyCreateVpcWithoutCreatedByTag`). An explicit deny overrides any allow, so create the VPC with the tag the policy requires. Find the tag key/value in the policy JSON (IAM → Policies) or ask the administrator (the key is case-sensitive), then create `terraform.tfvars` next to `main.tf`:
+```hcl
+extra_tags = {
+  CreatedBy = "<the value the policy requires>"
+}
+```
+Re-run `terraform plan -out=tfplan` (an old plan file is stale) and `terraform apply tfplan`. Other resources (subnets, etc.) may need the same tag.
+
 To change values, edit the `default` of the variables in `main.tf`, or pass `-var "vpc_cidr=10.0.0.0/24" -var "vpc_name=my-vpc"`. To clean up in a sandbox account: `terraform destroy`.
 
 Next steps: subnets (2 AZs), an internet gateway, route tables, security groups. A fuller example is in `07_AWS_WAFとKiro調査/terraform`.
