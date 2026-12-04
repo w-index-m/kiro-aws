@@ -2,7 +2,7 @@
 
 **日本語** | [English](README.en.md)
 
-`main.tf`(1 ファイル)で、`ap-northeast-1` に **CIDR 10.0.0.0/25 の VPC を 1 つ**作ります。サブネット・ルート・ゲートウェイなどは作りません(VPC だけ)。
+`main.tf`(1 ファイル)で、`ap-northeast-1` に **CIDR 10.0.0.0/25 の VPC** と、**サブネット 2 つ(/26 を 2 つの AZ に 1 つずつ)・ルートテーブル**を作ります。インターネットゲートウェイは、変数で `true` にしたときだけ作ります(既定は作らない)。
 Terraform 1.9.8 + AWS provider 5.82.2 で `validate` 成功、ダミー認証情報のオフライン `plan` で「1 to add」を確認済みです。**本物の AWS には未適用**です。
 
 ## 作られるもの
@@ -16,6 +16,19 @@ Terraform 1.9.8 + AWS provider 5.82.2 で `validate` 成功、ダミー認証情
 | テナンシー | default |
 
 VPC 自体に料金はかかりません(サブネット・NAT ゲートウェイなどを足すと別です)。
+
+## サブネットなどを足した版について
+
+| 作られるもの | 内容 |
+|---|---|
+| サブネット 2 つ | `sample-vpc-25-a`(`10.0.0.0/26`、`ap-northeast-1a`)と `sample-vpc-25-c`(`10.0.0.64/26`、`ap-northeast-1c`)。/25 をちょうど 2 つに分ける |
+| ルートテーブル 1 つ | `sample-vpc-25-rt`。VPC 内の通信(local)だけ。2 つのサブネットに関連付ける |
+| インターネットゲートウェイ(任意) | `enable_internet_gateway = true` のときだけ作り、ルートテーブルに `0.0.0.0/0` を向ける |
+
+- **VPC の定義は変えていない**ので、すでに作った VPC は、作り直されません。先に VPC だけを作ってあれば、`plan` は「**5 to add, 0 to change, 0 to destroy**」(サブネット 2 + ルートテーブル 1 + 関連付け 2)になります。VPC が「will be replaced」と出たら、**止めて**ください。
+- `extra_tags`(例: `CreatedBy`)は、サブネットなどすべてのリソースに付きます。
+- インターネットに出したいとき: `terraform.tfvars` に `enable_internet_gateway = true` を足して、`plan` を取り直す(さらに 2 つが増える)。
+- サブネットの CIDR・AZ を変えるときは、`variable "subnets"` の `default` を直すか、`terraform.tfvars` に `subnets = {...}` を書く。
 
 ## 注意
 

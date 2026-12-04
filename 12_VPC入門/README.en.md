@@ -2,7 +2,7 @@
 
 [日本語](README.md) | **English**
 
-`main.tf` (a single file) creates **one VPC with CIDR 10.0.0.0/25** in `ap-northeast-1`. It creates no subnets, routes or gateways (VPC only).
+`main.tf` (a single file) creates **a VPC with CIDR 10.0.0.0/25** in `ap-northeast-1`, plus **two subnets (one /26 in each of two AZs) and a route table**. An internet gateway is created only when a variable is set to `true` (off by default).
 `validate` passes with Terraform 1.9.8 + AWS provider 5.82.2 and an offline `plan` with dummy credentials shows "1 to add". **It has not been applied to real AWS.**
 
 ## What it creates
@@ -16,6 +16,18 @@
 | Tenancy | default |
 
 A VPC itself is free (subnets, NAT gateways etc. cost extra).
+
+## The version with subnets
+
+| Created | Details |
+|---|---|
+| 2 subnets | `sample-vpc-25-a` (`10.0.0.0/26`, `ap-northeast-1a`) and `sample-vpc-25-c` (`10.0.0.64/26`, `ap-northeast-1c`); they split the /25 exactly |
+| 1 route table | `sample-vpc-25-rt`, local routes only, associated with both subnets |
+| Internet gateway (optional) | Only when `enable_internet_gateway = true`; adds a `0.0.0.0/0` route |
+
+- **The VPC definition is unchanged**, so an already-created VPC is not recreated. If the VPC already exists, `plan` shows "**5 to add, 0 to change, 0 to destroy**" (2 subnets + 1 route table + 2 associations). If the VPC says "will be replaced", **stop**.
+- `extra_tags` (e.g. `CreatedBy`) is applied to every resource.
+- To reach the internet, add `enable_internet_gateway = true` to `terraform.tfvars` and re-plan (2 more resources).
 
 ## Notes
 
