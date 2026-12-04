@@ -1,4 +1,4 @@
-<#
+﻿<#
   AWS の現状を「読み取りだけ」で確認するスクリプト(PowerShell 用)。
   使うのは describe / list / get 系の命令だけで、AWS の設定は一切変更しない。
 
