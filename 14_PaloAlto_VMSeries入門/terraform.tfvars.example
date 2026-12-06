@@ -1,0 +1,15 @@
+# terraform.tfvars にコピーして、値を直す(.example のままでは読み込まれない)。
+ami_id     = "ami-xxxxxxxxxxxxxxxxx"   # 要置換: Marketplace でサブスクライブした VM-Series の AMI ID(東京リージョン)
+key_name   = "my-keypair"              # 要置換: 東京リージョンの既存のキーペア名
+admin_cidr = "203.0.113.10/32"         # 要置換: 管理画面に入る自分のグローバル IP(/32)。0.0.0.0/0 は不可
+
+# 会社のポリシーがタグを要求する場合
+extra_tags = {
+  CreatedBy = "your-name"              # 要置換
+}
+
+# 必要なら変更(既存の VPC やオンプレと重ならない範囲にする)
+# vpc_cidr         = "10.100.0.0/24"
+# mgmt_subnet_cidr = "10.100.0.0/26"
+# data_subnet_cidr = "10.100.0.64/26"
+# instance_type    = "m5.xlarge"
