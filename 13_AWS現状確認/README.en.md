@@ -22,6 +22,18 @@ Items for `-Only`: `who`, `vpc`, `subnet`, `igw`, `nat`, `sg`, `flowlog`, `dx`, 
 - If PowerShell script execution is restricted, use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` for that terminal only (to be confirmed; follow company rules).
 - **The output contains account IDs and ARNs**; mask them before sharing.
 
+## 1.5 Save the output to a file (`save-output.ps1`)
+
+Runs a command, shows the output on screen **and** saves it to a timestamped text file (`C:\log\<name>-<time>.txt`). The script is ASCII-only and **has not been run**.
+
+```powershell
+.\save-output.ps1 -Name plan  -Command "terraform plan -no-color"
+.\save-output.ps1 -Name who   -Command "aws sts get-caller-identity"
+.\save-output.ps1 -Name check -Command ".\check-aws.ps1"
+```
+- Save outside OneDrive. Output may contain account IDs and ARNs; mask them before sharing and never commit them to GitHub.
+- Do not use it for `aws configure` (a typed secret key would be recorded). To record a whole session use `Start-Transcript` … `Stop-Transcript` (again, not during `aws configure`).
+
 ## 2. Check one at a time (AWS CLI)
 
 ```powershell

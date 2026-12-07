@@ -29,6 +29,19 @@ $env:AWS_PROFILE = "shop-prd-sandbox"
 - PowerShell のスクリプト実行が制限されている場合は、`Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` を、その端末だけで実行します(要確認。会社のルールに従うこと)。
 - **出力にはアカウント ID・ARN が含まれます。** 人に見せる・資料に貼るときは塗りつぶしてください。
 
+## 1.5 結果をファイルに保存する(`save-output.ps1`)
+
+コマンドを実行し、**画面に出しながら**、日時つきのテキストファイルにも保存します(`C:\log\<名前>-<日時>.txt`)。スクリプトは英語(ASCII)のみで、**未実行**です。
+
+```powershell
+.\save-output.ps1 -Name plan  -Command "terraform plan -no-color"
+.\save-output.ps1 -Name who   -Command "aws sts get-caller-identity"
+.\save-output.ps1 -Name check -Command ".\check-aws.ps1"
+```
+- 保存先は OneDrive の外。出力にはアカウント ID・ARN が含まれるので、人に見せる前に塗りつぶす。GitHub には載せない。
+- `aws configure`(アクセスキーを入力する操作)には使わない。
+- 作業全体を残すなら `Start-Transcript -Path C:\log\session.txt` … `Stop-Transcript`(同様に `aws configure` の間は使わない)。
+
 ## 2. 1 つずつ確認する(AWS CLI のコマンド)
 
 ```powershell
