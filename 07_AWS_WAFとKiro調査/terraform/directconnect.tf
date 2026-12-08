@@ -12,7 +12,7 @@ resource "aws_dx_gateway_association" "this" {
   dx_gateway_id         = aws_dx_gateway.this.id
   associated_gateway_id = aws_vpn_gateway.this.id
 
-  allowed_prefixes = length(var.dx_gateway_allowed_prefixes) > 0 ? var.dx_gateway_allowed_prefixes : [var.vpc_cidr]
+  # VGW への関連付けでは allowed_prefixes は指定できない(広告されるのは VPC の CIDR)。TGW に付ける場合だけ指定する。
 
   depends_on = [aws_vpn_gateway_attachment.this]
 }

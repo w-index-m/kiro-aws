@@ -35,7 +35,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_https" {
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
   security_group_id = aws_security_group.alb.id
-  description       = "HTTPS へ転送するため"
+  description       = "Redirect to HTTPS"
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80
@@ -44,7 +44,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_http" {
 
 resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
   security_group_id            = aws_security_group.alb.id
-  description                  = "ターゲットへ"
+  description                  = "To the targets"
   ip_protocol                  = "tcp"
   from_port                    = 8080
   to_port                      = 8080
@@ -54,7 +54,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
 # ---- App
 resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
   security_group_id            = aws_security_group.app.id
-  description                  = "ALB から"
+  description                  = "From the ALB"
   ip_protocol                  = "tcp"
   from_port                    = 8080
   to_port                      = 8080
@@ -63,7 +63,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
 
 resource "aws_vpc_security_group_ingress_rule" "app_ssh_ops" {
   security_group_id = aws_security_group.app.id
-  description       = "運用端末から"
+  description       = "From the operations terminals"
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
@@ -72,7 +72,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_ssh_ops" {
 
 resource "aws_vpc_security_group_egress_rule" "app_to_db" {
   security_group_id            = aws_security_group.app.id
-  description                  = "DB へ"
+  description                  = "To the DB"
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432
@@ -81,7 +81,7 @@ resource "aws_vpc_security_group_egress_rule" "app_to_db" {
 
 resource "aws_vpc_security_group_egress_rule" "app_https_out" {
   security_group_id = aws_security_group.app.id
-  description       = "外部 API・更新(Network Firewall のドメイン許可リストで絞る)"
+  description       = "External APIs and updates (restricted by the Network Firewall domain allowlist)"
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
@@ -91,7 +91,7 @@ resource "aws_vpc_security_group_egress_rule" "app_https_out" {
 # ---- DB
 resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
   security_group_id            = aws_security_group.db.id
-  description                  = "アプリから"
+  description                  = "From the app"
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432

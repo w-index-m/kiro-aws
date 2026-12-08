@@ -27,6 +27,7 @@ Because Kiro and AWS were **researched twice**, the overlaps and inconsistencies
 | `12_VPC入門/` | A single-file Terraform that creates just one 10.0.0.0/25 VPC (beginner; `main.tf` and steps). `validate` and offline `plan` checked, not applied | `main.tf` |
 | `13_AWS現状確認/` | How to check the current AWS configuration read-only (PowerShell script `check-aws.ps1`, AWS CLI commands, Terraform checks); script not yet run | `README.en.md` |
 | `14_PaloAlto_VMSeries入門/` | A single-file Terraform that launches one Palo Alto VM-Series from AWS Marketplace (network, management EIP, instance) with steps. `validate` and offline `plan` (14 to add) checked; the Marketplace AMI and PAN-OS behaviour unverified, not applied | `main.tf` |
+| `15_AWS_Emulator/` | How to install AWS's official local emulator and the results of applying the `07`, `09`, `12` and `14` Terraform to it (all four: apply, second plan, destroy succeeded); the `test-terraform.sh` check script and two bug fixes it led to | `README.en.md` |
 | `08_補助資料/` | Comparison of AI agent sandboxes | `ai-agent-sandboxes.md` |
 | `09_GuardDuty資料/` | GuardDuty research deck (26 slides), architecture design, console input sample and Terraform (aligned with `02`, same set as the WAF folder `07`), plus AWS reference pages / summit materials | `docs/AWS_GuardDutyとKiro調査.pdf`, `README.en.md` |
 

@@ -1,7 +1,7 @@
 # AWS ネットワーク基盤 Terraform(サンプル)
 
 `02_AWSネットワーク設計書サンプル`(サンプル A)のパラメータシートと **同じ構成・同じ値**(`shop-prd-*`、VPC `10.20.0.0/16`)を作る Terraform です。
-`terraform validate` は成功、ダミーの認証情報での `plan`(オフライン)も通り **83 リソースが作成予定**になることを Terraform 1.9.8 + AWS provider 5.82.2 で確認済みです(本物の AWS では未適用)。
+`terraform validate` は成功、ダミーの認証情報での `plan`(オフライン)も通り **83 リソースが作成予定**になることを Terraform 1.9.8 + AWS provider 5.82.2 で確認済みです(本物の AWS では未適用。AWS Emulator に対する apply・2 回目の plan・destroy は成功。`15_AWS_Emulator/` を参照)。
 
 | ファイル | 内容 |
 |---|---|

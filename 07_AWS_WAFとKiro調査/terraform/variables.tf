@@ -82,12 +82,6 @@ variable "dx_gateway_asn" {
   default     = 64512
 }
 
-variable "dx_gateway_allowed_prefixes" {
-  description = "DXGWからオンプレへ広告するプレフィックス。空の場合は vpc_cidr"
-  type        = list(string)
-  default     = []
-}
-
 variable "dx_vifs" {
   description = "Private VIF定義(既存のDX専用接続IDを指定。物理接続の開通は本コードの対象外)"
   type = map(object({

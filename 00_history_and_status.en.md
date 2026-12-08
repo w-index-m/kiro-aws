@@ -19,6 +19,8 @@ Collect the materials on AWS Kiro and AWS builds (VPC, Direct Connect, ALB, NLB,
 | 2026-12-02 | Wrote the **Terraform deployment guide** (`11`: order, prerequisites, commands, CI/CD sample, checks, rollback) as a guide and a deck. |
 | 2026-12-03 | Added 12 Terraform slides to the Kiro deck (`01`: where to run → how to use → deploy). **Adapted login steps to IAM user access keys (no MFA), a local Windows PC and `ap-northeast-1`.** Added a **single-file Terraform for a 10.0.0.0/25 VPC** (`12`). |
 
+| 2026-12-08 | Installed **AWS Emulator** (AWS's official local emulator) in the sandbox and ran the `07`, `09`, `12` and `14` Terraform through `apply`, a second `plan` and `destroy` (`15`). It exposed **two bugs that `validate` and the offline `plan` missed** (Japanese in SG rule descriptions; `allowed_prefixes` on a DX VGW association), now fixed. |
+
 ## 3. Current layout
 
 | Folder | Contents |
@@ -32,6 +34,7 @@ Collect the materials on AWS Kiro and AWS builds (VPC, Direct Connect, ALB, NLB,
 | `10_検知の通知(GuardDutyとWAF)` | Notification methods |
 | `11_Terraform投入手順` | How to deploy the Terraform (guide + 17 slides) |
 | `12_VPC入門` | Beginner Terraform for a 10.0.0.0/25 VPC |
+| `13`–`15` | Read-only AWS state check, Palo Alto VM-Series Terraform, verification with AWS Emulator |
 
 ## 4. Decisions and assumptions
 
@@ -45,7 +48,7 @@ Collect the materials on AWS Kiro and AWS builds (VPC, Direct Connect, ALB, NLB,
 
 | Verified | Not verified |
 |---|---|
-| `validate` and offline `plan` with Terraform 1.9.8 + AWS provider 5.82.2 for `07` (83 resources), `09` (15) and `12` (1) | **`apply` has never been run against real AWS** |
+| `validate` and offline `plan` with Terraform 1.9.8 + AWS provider 5.82.2 for `07` (83 resources), `09` (15), `12` and `14`; **`apply`, a second plan and `destroy` against AWS Emulator also succeeded** (`15`) | **`apply` has never been run against real AWS**; company policies, permissions, Marketplace AMIs and real traffic cannot be checked with the emulator |
 | AWS CLI 2.43.1 and Terraform 1.17.2 are installed on the user's PC (confirmed by the user) | `init`/`plan` on Terraform 1.17 (verification used 1.9.8) |
 | Decks checked visually as PDF | Kiro itself in a real environment; GuardDuty/CloudShell pricing and specs (official pages could not be opened; based on search results) |
 
