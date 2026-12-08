@@ -38,6 +38,12 @@ $env:AWS_PROFILE = "shop-prd-sandbox"
 .\save-output.ps1 -Name who   -Command "aws sts get-caller-identity"
 .\save-output.ps1 -Name check -Command ".\check-aws.ps1"
 ```
+- `save-output.ps1` を使わず、コマンドに `| Out-File ...` を付けて保存する場合は、**エラーも保存するために `2>&1` を付ける**。付けないと、失敗したときに「Planning failed」の 1 行だけが残り、`Error:` の詳しい内容が保存されない。
+```powershell
+terraform plan -no-color 2>&1 | Out-File -Encoding utf8 "C:\log\plan.txt"
+```
+- ターミナルを開き直したら、`$env:AWS_PROFILE = "..."` が消えている。保存する前に、もう一度設定する(未設定だと認証エラーで失敗する)。
+- スクリプトの実行が「無効」と言われたら: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned`(その端末だけ。会社のルールに従う)。
 - 保存先は OneDrive の外。出力にはアカウント ID・ARN が含まれるので、人に見せる前に塗りつぶす。GitHub には載せない。
 - `aws configure`(アクセスキーを入力する操作)には使わない。
 - 作業全体を残すなら `Start-Transcript -Path C:\log\session.txt` … `Stop-Transcript`(同様に `aws configure` の間は使わない)。

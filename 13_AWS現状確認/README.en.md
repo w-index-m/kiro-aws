@@ -31,6 +31,12 @@ Runs a command, shows the output on screen **and** saves it to a timestamped tex
 .\save-output.ps1 -Name who   -Command "aws sts get-caller-identity"
 .\save-output.ps1 -Name check -Command ".\check-aws.ps1"
 ```
+- If you save with `| Out-File ...` instead of `save-output.ps1`, **add `2>&1` so errors are saved too**; without it a failed run leaves only the one line "Planning failed" and the detailed `Error:` text is lost.
+```powershell
+terraform plan -no-color 2>&1 | Out-File -Encoding utf8 "C:\log\plan.txt"
+```
+- After reopening the terminal, `$env:AWS_PROFILE = "..."` is gone; set it again before saving (otherwise the run fails with an authentication error).
+- If scripts are blocked: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` (this terminal only; follow company rules).
 - Save outside OneDrive. Output may contain account IDs and ARNs; mask them before sharing and never commit them to GitHub.
 - Do not use it for `aws configure` (a typed secret key would be recorded). To record a whole session use `Start-Transcript` … `Stop-Transcript` (again, not during `aws configure`).
 
